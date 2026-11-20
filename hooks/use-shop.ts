@@ -1,34 +1,13 @@
-"use client"
-
-import { useState, useEffect } from "react"
-
+﻿"use client"
+import { useAccountData } from "@/components/account-data-provider"
 export function useShop() {
-  const [unlockedGames, setUnlockedGames] = useState<string[]>([])
-
-  // 1. LOAD: Check storage when app starts
-  useEffect(() => {
-    const stored = localStorage.getItem("flashquest-shop")
-    if (stored) {
-      setUnlockedGames(JSON.parse(stored))
-    }
-  }, [])
-
-  // 2. UNLOCK: Adds a game to the list
-  const unlockGame = (gameId: string) => {
-    if (!unlockedGames.includes(gameId)) {
-      const newUnlocked = [...unlockedGames, gameId]
-      setUnlockedGames(newUnlocked)
-      localStorage.setItem("flashquest-shop", JSON.stringify(newUnlocked))
-    }
+  const { data, dispatch } = useAccountData()
+  return {
+    unlockedGames: data.unlockedGames,
+    unlockGame: (id: string) => {
+      const cost = id === "memory-game" ? 10 : id === "wanted-game" ? 15 : undefined
+      return cost === undefined ? false : dispatch({ type: "purchase", kind: "game", id, cost })
+    },
+    lockGame: (id: string) => dispatch({ type: "lock-game", id }),
   }
-
-  // 3. LOCK: Removes a game from the list (The missing piece!)
-  const lockGame = (gameId: string) => {
-    const newUnlocked = unlockedGames.filter((id) => id !== gameId)
-    setUnlockedGames(newUnlocked)
-    localStorage.setItem("flashquest-shop", JSON.stringify(newUnlocked))
-  }
-
-  // 4. RETURN: Make sure 'lockGame' is in this list!
-  return { unlockedGames, unlockGame, lockGame }
 }

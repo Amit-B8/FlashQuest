@@ -38,6 +38,7 @@ export function CreateSet({ onBack }: CreateSetProps) {
   const [formQuestion, setFormQuestion] = useState("")
   const [formAnswer, setFormAnswer] = useState("")
   const [formImage, setFormImage] = useState<string | undefined>(undefined)
+  const [originalCard, setOriginalCard] = useState<Flashcard | undefined>()
 
   // --- ADDED: MODAL & EXISTING CARD HANDLERS ---
   const openEditModal = (e: React.MouseEvent, setId: string, index: number, card: Flashcard) => {
@@ -47,6 +48,7 @@ export function CreateSet({ onBack }: CreateSetProps) {
     setFormQuestion(card.question)
     setFormAnswer(card.answer)
     setFormImage(card.image)
+    setOriginalCard(card)
     setIsModalOpen(true)
   }
 
@@ -83,9 +85,9 @@ export function CreateSet({ onBack }: CreateSetProps) {
     }
 
     if (editingCardIndex !== null) {
-      updateCard(editingSetId, editingCardIndex, newCard) // Editing
+      if (!updateCard(editingSetId, editingCardIndex, newCard, originalCard)) return
     } else {
-      addCardToSet(editingSetId, newCard) // Adding new
+      if (!addCardToSet(editingSetId, newCard)) return
     }
     setIsModalOpen(false)
   }
@@ -159,11 +161,12 @@ export function CreateSet({ onBack }: CreateSetProps) {
         return
       }
 
-      addSet({
-        id: Date.now().toString(),
+      const saved = addSet({
+        id: crypto.randomUUID(),
         name: formattedName,
         cards,
       })
+      if (!saved) return
       onBack()
     }
   }

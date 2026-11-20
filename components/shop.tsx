@@ -23,7 +23,7 @@ const GAMES = [
 ]
 
 export function Shop({ onBack, onPlayGame }: ShopProps) {
-  const { coins, removeCoins } = useCoins()
+  const { coins } = useCoins()
   const { unlockedGames, unlockGame, lockGame } = useShop()
   const { ownedAvatars, currentAvatar, buyAvatar, equipAvatar } = useAvatar()
   const { ownedBackgrounds, activeBackground, buyBackground, equipBackground } = useBackground()
@@ -31,19 +31,19 @@ export function Shop({ onBack, onPlayGame }: ShopProps) {
 
   const handlePurchaseGame = (id: string, cost: number) => {
     if (coins >= cost && !unlockedGames.includes(id)) {
-      removeCoins(cost); unlockGame(id);
+      unlockGame(id);
     }
   }
 
   const handlePurchaseAvatar = (id: string, cost: number) => {
     if (coins >= cost && !ownedAvatars.includes(id)) {
-      removeCoins(cost); buyAvatar(id);
+      buyAvatar(id);
     }
   }
 
   const handlePurchaseBackground = (id: string, cost: number) => {
     if (coins >= cost && !ownedBackgrounds.includes(id)) {
-      removeCoins(cost); buyBackground(id);
+      buyBackground(id);
     }
   }
 

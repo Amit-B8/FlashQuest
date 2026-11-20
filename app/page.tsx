@@ -9,10 +9,15 @@ import { QuizMode } from "@/components/quiz-mode"
 import { Shop } from "@/components/shop"
 import { BACKGROUNDS } from "@/lib/data"
 import { useBackground } from "@/hooks/use-background"
+import { AccountDataProvider } from "@/components/account-data-provider"
 
 export type Screen = "home" | "create" | "test" | "shop" | "memory-game" | "wanted-game"
 
 export default function Page() {
+  return <AccountDataProvider><FlashQuest /></AccountDataProvider>
+}
+
+function FlashQuest() {
   const [currentScreen, setCurrentScreen] = useState<Screen>("home")
   const { activeBackground } = useBackground()
 

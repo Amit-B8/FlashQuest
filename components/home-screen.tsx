@@ -9,6 +9,8 @@ import { useSets } from "@/hooks/use-sets"
 import { useAvatar } from "@/hooks/use-avatar"
 import { usePets } from "@/hooks/use-pets"
 import { AVATARS, PETS } from "@/lib/data"
+import { AuthModal } from "@/components/auth-modal"
+import { useAccountData } from "@/components/account-data-provider"
 import type { Screen } from "@/app/page"
 
 type HomeScreenProps = {
@@ -16,6 +18,7 @@ type HomeScreenProps = {
 }
 
 export function HomeScreen({ onNavigate }: HomeScreenProps) {
+  const { syncing } = useAccountData()
   const { coins } = useCoins()
   const { sets } = useSets()
   const { currentAvatar } = useAvatar()
@@ -47,6 +50,7 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
       
       {/* Top Right Avatar */}
       <div className="flex items-center gap-3 mb-6 md:absolute md:top-6 md:right-6 md:mb-0">
+        <AuthModal syncBusy={syncing} />
         <div className="w-14 h-14 bg-white/80 backdrop-blur rounded-full border-2 border-white/50 flex items-center justify-center shadow-md overflow-hidden">
            {currentAvatarData.image ? (
               <img src={currentAvatarData.image} alt="Avatar" className="w-full h-full object-cover" />
