@@ -34,3 +34,5 @@ Thumbs.db
 .vscode/
 .idea/
 *.suo
+# Generated browser test output
+/test-results/
