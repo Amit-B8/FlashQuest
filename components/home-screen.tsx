@@ -1,5 +1,6 @@
 "use client"
 
+import { DailyQuests } from "@/components/daily-quests"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -120,6 +121,12 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
           </div>
         </Button>
       </div>
+
+      <div className="w-full flex flex-wrap justify-center gap-3 mb-6">
+        <Button variant="outline" className="bg-white" onClick={() => onNavigate("progress")}>Stats, achievements & backups</Button>
+      </div>
+      <DailyQuests />
+      <p className="text-sm text-slate-600 bg-white/90 rounded-lg px-4 py-2 mb-6">Saved on this device ? Back up your progress before clearing browser data.</p>
 
       {/* --- PETS & PLANTS SECTION --- */}
       {ownedPets.length > 0 && (
