@@ -374,7 +374,7 @@ export function QuizMode({ onBack }: QuizModeProps) {
                              <h3 className="text-xl font-bold text-slate-800">{set.name}</h3>
                              <p className="text-sm text-slate-500 mb-4">{set.cards.length} cards</p>
                              
-                             <div className="flex gap-3">
+                             <div className="flex flex-wrap gap-3">
                                  <Button 
                                    onClick={() => startGame(set, "flip")}
                                    disabled={set.cards.length === 0}
@@ -471,9 +471,10 @@ export function QuizMode({ onBack }: QuizModeProps) {
             <div className="text-6xl font-black text-purple-600 mb-2">{percentage}%</div>
             <p className="text-muted-foreground mb-6">You got {score} out of {shuffledCards.length} correct on the first try.</p>
             
-            <div className="flex gap-2 justify-center">
-              <Button variant="outline" onClick={() => setGameMode("dashboard")}>Back to Dashboard</Button>
+            <div className="flex flex-wrap gap-2 justify-center">
+              <Button variant="outline" onClick={() => { recognitionRef.current?.abort(); setGameMode("dashboard") }}>Back to Dashboard</Button>
               <Button onClick={() => startGame(activeSet, gameMode === "flip" ? "flip" : "type")}>Play Again</Button>
+              {missedQuestions.length > 0 && <Button variant="outline" onClick={() => startGame({ ...activeSet, cards: missedQuestions }, gameMode === "flip" ? "flip" : "type")}>Practice missed cards</Button>}
             </div>
           </Card>
 
@@ -518,7 +519,7 @@ export function QuizMode({ onBack }: QuizModeProps) {
           
           {/* HEADER */}
           <div className="bg-white/90 backdrop-blur-md p-4 rounded-xl shadow-sm mb-6 border border-white/50">
-            <Button variant="ghost" onClick={() => setGameMode("dashboard")} className="mb-2 pl-0 hover:bg-transparent">
+            <Button variant="ghost" onClick={() => { recognitionRef.current?.abort(); setGameMode("dashboard") }} className="mb-2 pl-0 hover:bg-transparent">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Exit to Dashboard
             </Button>
