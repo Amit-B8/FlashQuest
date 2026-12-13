@@ -1,4 +1,4 @@
-﻿# Testing the game improvements
+# Testing the game improvements
 
 These changes are on `feature/game-improvements`. Nothing needs Supabase.
 The public site is unchanged until this branch is merged and deployed.
@@ -28,14 +28,11 @@ Localhost and the public site have separate saves.
    an expired pet costs half its purchase price, once.
    Customize its name. Accessories unlock at 200, 500, and 1,000 XP.
    Companions evolve visually at 25 and 100 correct answers.
-6. Choose **Challenge the Book Dragon**. A set needs at least five cards.
-   Win with enough correct answers: receive 25 coins and 50 bonus XP
-   plus normal answer/round XP. Lose three hearts to test defeat.
-7. Download a backup from the stats page. Import it into another browser
+6. Download a backup from the stats page. Import it into another browser
    profile/device. Review the preview, try Cancel, then import.
    Import replaces the destination save and downloads its previous save first.
    Check sets, coins, pets, and stats, then reload.
-8. In browser device emulation, check Home, Stats, and Boss Battle at phone width.
+7. In browser device emulation, check Home and Stats at phone width.
 
 Backups transfer saves manually; devices do not automatically sync.
 Pet countdowns retain their real timestamps when transferred.

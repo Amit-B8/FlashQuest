@@ -1,4 +1,4 @@
-﻿import { chromium } from "@playwright/test"
+import { chromium } from "@playwright/test"
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || "chrome", headless: true })
@@ -41,17 +41,6 @@ try {
   await page.getByLabel("Pet name", { exact: true }).fill("Pixel")
   await page.getByRole("button", { name: "Save", exact: true }).click()
   assert.equal((await read("flashquest-pets"))[0].name, "Pixel")
-  await page.getByRole("button", { name: "Challenge the Book Dragon" }).click()
-  await page.getByRole("button", { name: "Battle", exact: true }).click()
-  for (let i = 0; i < 4; i++) {
-    await page.getByLabel("Your answer", { exact: true }).fill("yes")
-    await page.getByRole("button", { name: "Attack", exact: true }).click()
-    await page.getByRole("button", { name: i === 3 ? "See results" : "Next question" }).click()
-  }
-  await page.getByText("Dragon defeated!", { exact: true }).waitFor()
-  assert.equal(await read("flashquest-coins"), 205)
-  assert.equal((await read("flashquest-progress")).bosses, 1)
-  await page.getByRole("button", { name: "Back to Home" }).click()
   await page.getByRole("button", { name: "Stats, achievements & backups" }).click()
   const downloadEvent = page.waitForEvent("download")
   await page.getByRole("button", { name: "Download backup", exact: true }).click()
@@ -68,7 +57,7 @@ try {
   await phone.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(raw) })
   await phone.getByRole("button", { name: "Replace and reload" }).click()
   await phone.getByRole("button", { name: "Stats, achievements & backups" }).waitFor()
-  assert.equal(await phone.evaluate(() => localStorage.getItem("flashquest-coins")), "205")
+  assert.equal(await phone.evaluate(() => localStorage.getItem("flashquest-coins")), "180")
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
   await phone.getByRole("button", { name: "Stats, achievements & backups" }).click()
   await phone.getByText("Study progress", { exact: true }).waitFor()
@@ -76,6 +65,6 @@ try {
   await fs.mkdir("test-results", { recursive: true })
   await phone.screenshot({ path: "test-results/progress-mobile.png", fullPage: true })
   assert.deepEqual(errors, [])
-  console.log("PASS: quiz, missed review, quests, pets, boss rewards, backup transfer, mobile layout")
+  console.log("PASS: quiz, missed review, quests, pets, backup transfer, mobile layout")
 } finally { await browser.close() }
 

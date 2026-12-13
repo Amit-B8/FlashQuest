@@ -1,4 +1,4 @@
-﻿const assert = require("node:assert/strict")
+const assert = require("node:assert/strict")
 const { test } = require("node:test")
 const fs = require("node:fs")
 const ts = require("typescript")
@@ -28,13 +28,12 @@ test("daily quests reset at midnight while totals and best streak survive", () =
   assert.equal(p.bestStreak, 3)
   assert.equal(p.xp, 32)
 })
-test("session stats keep the highest accuracy and award boss XP", () => {
+test("session stats keep the highest accuracy and award study XP", () => {
   let p = recordSession(emptyProgress(), "set", 5, 5)
-  p = recordSession(p, "set", 3, 5, true)
+  p = recordSession(p, "set", 3, 5)
   assert.equal(p.best.set, 100)
   assert.equal(p.perfect, 1)
-  assert.equal(p.bosses, 1)
-  assert.equal(p.xp, 90)
+  assert.equal(p.xp, 40)
   assert.equal(p.daily.sessions, 2)
 })
 test("backup round trip preserves existing data and never exports unrelated keys", () => {
