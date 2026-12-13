@@ -1,5 +1,8 @@
 "use client"
 
+import { PetCustomization, ACCESSORIES } from "@/components/pet-customization"
+import { useStudyProgress } from "@/hooks/use-study-progress"
+import { DailyQuests } from "@/components/daily-quests"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -19,7 +22,8 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
   const { coins } = useCoins()
   const { sets } = useSets()
   const { currentAvatar } = useAvatar()
-  const { ownedPets, feedPet, revivePet, isPetAlive } = usePets()
+  const { ownedPets, feedPet, revivePet, isPetAlive, customizePet, error: petError } = usePets()
+  const { progress } = useStudyProgress()
 
   const currentAvatarData = AVATARS.find(a => a.id === currentAvatar) || AVATARS[0]
 
@@ -121,6 +125,13 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
         </Button>
       </div>
 
+      <div className="w-full flex flex-wrap justify-center gap-3 mb-6">
+        <Button variant="outline" className="bg-white" onClick={() => onNavigate("progress")}>Stats, achievements & backups</Button>
+      </div>
+      <DailyQuests />
+      <p className="text-sm text-slate-600 bg-white/90 rounded-lg px-4 py-2 mb-6">Saved on this device ? Back up your progress before clearing browser data.</p>
+
+      {petError && <p role="alert" className="bg-white text-red-700 p-3">{petError}</p>}
       {/* --- PETS & PLANTS SECTION --- */}
       {ownedPets.length > 0 && (
         <div className="w-full max-w-2xl pt-8 border-t border-slate-200/50 mb-12">
@@ -143,15 +154,18 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
                       The animation happens on the SPAN inside.
                       This prevents the 'spazzing' bug. 
                   */}
-                  <div className="h-20 w-20 flex items-center justify-center group cursor-pointer">
+                  <div className={"relative h-24 w-24 rounded-full flex items-center justify-center group " + (progress.correct >= 100 ? "bg-amber-100 ring-2 ring-amber-300" : progress.correct >= 25 ? "bg-purple-100 ring-2 ring-purple-200" : "")}>
                     <span className={`text-6xl transition-all duration-300 ${alive ? data.hoverAnim : "opacity-40 grayscale"}`}>
                       {alive ? data.icon : "👻"}
                     </span>
                   </div>
 
+                  <span className="text-xl" aria-label={status.accessory || "No accessory"}>{ACCESSORIES.find(a => a.id === status.accessory)?.icon}</span>
+                  <p className="text-xs font-semibold text-purple-700 mt-2">{progress.correct >= 100 ? "Legendary companion" : progress.correct >= 25 ? "Study buddy" : "New friend"}</p>
+                  <p className="text-xs text-slate-500">{progress.correct >= 100 ? "Fully evolved!" : Math.max(0, (progress.correct >= 25 ? 100 : 25) - progress.correct) + " correct cards to evolve"}</p>
                   {/* Name, Timer & Interaction */}
                   <div className="text-center mt-1 flex flex-col items-center">
-                    <p className="text-sm font-bold text-slate-600">{data.name}</p>
+                    <p className="text-sm font-bold text-slate-600">{status.name || data.name}</p>
                     
                     {/* Timer Logic */}
                     <p className={`text-[10px] font-mono font-bold mt-1 ${alive ? "text-green-500" : "text-red-400"}`}>
@@ -177,6 +191,7 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
                         REVIVE ({Math.floor(data.price / 2)}¢)
                       </Button>
                     )}
+                    <PetCustomization pet={status} xp={progress.xp} onSave={customizePet} />
                   </div>
                 </div>
               );

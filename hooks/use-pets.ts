@@ -2,193 +2,73 @@
 
 import { useState, useEffect } from "react"
 import { PETS } from "@/lib/data"
-import { useCoins } from "./use-coins"
+import { writeLocalSave } from "@/lib/local-save"
 
-type PetStatus = {
-  id: string
-  deathTime: number 
+export type PetStatus = { id: string; deathTime: number; name?: string; accessory?: "none" | "bow" | "crown" | "star" }
+const KEY = "flashquest-pets"
+const LIFESPAN = 20 * 60 * 60 * 1000
+function readPets(): PetStatus[] {
+  const pets = JSON.parse(localStorage.getItem(KEY) || "[]")
+  if (!Array.isArray(pets) || pets.some(p => !p || typeof p.id !== "string" || !Number.isFinite(p.deathTime))) {
+    throw new Error("Pet data could not load.")
+  }
+  return pets
 }
 
 export function usePets() {
-  const { coins, addCoins } = useCoins()
   const [ownedPets, setOwnedPets] = useState<PetStatus[]>([])
-  const [isLoaded, setIsLoaded] = useState(false) // <--- NEW: Prevents overwriting data
-
-  // 1. LOAD DATA ON START
+  const [error, setError] = useState("")
   useEffect(() => {
-    const saved = localStorage.getItem("flashquest-pets")
-    if (saved) {
-      try {
-        setOwnedPets(JSON.parse(saved))
-      } catch (e) {
-        console.error("Failed to parse pets", e)
-      }
+    const load = () => {
+      try { setOwnedPets(readPets()); setError("") }
+      catch { setError("Pets could not load. Export a backup before changing browser data.") }
     }
-    setIsLoaded(true) // <--- Mark as loaded
+    load()
+    window.addEventListener("pets-updated", load)
+    window.addEventListener("storage", load)
+    return () => {
+      window.removeEventListener("pets-updated", load)
+      window.removeEventListener("storage", load)
+    }
   }, [])
 
-  // 2. SAVE DATA (Only if loaded!)
-  useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem("flashquest-pets", JSON.stringify(ownedPets))
+  // Read the latest balance and save both changes outside React's state updater.
+  const changePets = (cost: number, change: (pets: PetStatus[]) => PetStatus[] | null) => {
+    try {
+      const pets = change(readPets())
+      if (!pets) return false
+      const coins = Number(localStorage.getItem("flashquest-coins") || 0)
+      if (!Number.isSafeInteger(coins) || coins < cost) { alert("Not enough coins!"); return false }
+      writeLocalSave({ [KEY]: JSON.stringify(pets), "flashquest-coins": String(coins - cost) })
+      setOwnedPets(pets)
+      setError("")
+      window.dispatchEvent(new Event("coins-updated"))
+      window.dispatchEvent(new Event("pets-updated"))
+      return true
+    } catch {
+      setError("Pet changes could not save. Check available browser storage.")
+      return false
     }
-  }, [ownedPets, isLoaded])
-
-
-  /////////// TEST FUNCTIONS ///////////
-////////////////////////////////////////
-
-//   const buyPet = (id: string) => {
-//     const petData = PETS.find(p => p.id === id)
-//     if (!petData) return false
-
-//     if (coins < petData.price) {
-//       alert("Not enough coins!")
-//       return false
-//     }
-
-//     if (ownedPets.some(p => p.id === id)) {
-//       return false
-//     }
-
-//     // --- TOGGLE TIME HERE ---
-//     // const lifespan = 20 * 60 * 60 * 1000 // REAL: 20 Hours
-//     const lifespan = 15 * 1000             // TEST: 15 Seconds
-//     // ------------------------
-
-//     const newPet: PetStatus = {
-//       id,
-//       deathTime: Date.now() + lifespan
-//     }
-    
-//     addCoins(-petData.price)
-//     setOwnedPets((prev) => [...prev, newPet])
-//     return true
-//   }
-
-//   const feedPet = (id: string) => {
-//     const cost = 10 // Change this to 20 if you want to test the higher price
-    
-//     if (coins < cost) {
-//       alert("Not enough coins to feed!")
-//       return
-//     }
-
-//     // Move this outside the loop to prevent double-charging coins
-//     addCoins(-cost)
-
-//     setOwnedPets((prev) => prev.map(p => {
-//       if (p.id === id) {
-//         if (Date.now() > p.deathTime) return p 
-        
-//         // --- TOGGLE REWARD TIME HERE ---
-//         const rewardTime = 30 * 60 * 1000 // REAL: 30 Minutes
-//         // const rewardTime = 10 * 1000   // TEST: 10 Seconds
-        
-//         return { ...p, deathTime: p.deathTime + rewardTime }
-//       }
-//       return p
-//     }))
-//   }
-
-//   const revivePet = (id: string) => {
-//     const petData = PETS.find(p => p.id === id)
-//     if (!petData) return
-
-//     const reviveCost = Math.floor(petData.price / 2)
-    
-//     if (coins < reviveCost) {
-//       alert(`Not enough coins! You need ${reviveCost} coins to revive.`)
-//       return
-//     }
-
-//     // FIX: Move coin deduction OUTSIDE of the map/loop
-//     addCoins(-reviveCost)
-
-//     setOwnedPets((prev) => prev.map(p => {
-//       if (p.id === id) {
-//         // --- TOGGLE TIME HERE ---
-//         // const lifespan = 20 * 60 * 60 * 1000 // REAL: 20 Hours
-//         const lifespan = 15 * 1000             // TEST: 15 Seconds
-        
-//         return { ...p, deathTime: Date.now() + lifespan }
-//       }
-//       return p
-//     }))
-//   }
-
-  //////// END TEST FUNCTIONS ////////////
-  ////////////////////////////////////////
-
-
+  }
   const buyPet = (id: string) => {
-    const petData = PETS.find(p => p.id === id)
-    if (!petData) return false
-
-    // Check coins
-    if (coins < petData.price) {
-      alert("Not enough coins!")
-      return false
-    }
-
-    // Check if already owned
-    if (ownedPets.some(p => p.id === id)) {
-      return false
-    }
-
-    const twentyHours = 20 * 60 * 60 * 1000
-    const newPet: PetStatus = {
-      id,
-      deathTime: Date.now() + twentyHours
-    }
-    
-    // Deduct coins and Add Pet
-    addCoins(-petData.price)
-    setOwnedPets((prev) => [...prev, newPet])
-    return true
+    const pet = PETS.find(p => p.id === id)
+    return pet ? changePets(pet.price, pets => pets.some(p => p.id === id) ? null : [...pets, { id, deathTime: Date.now() + LIFESPAN }]) : false
   }
-
-  // Feed pet extends life by 30 minutes
-  const feedPet = (id: string) => {
-    const cost = 10
-    if (coins < cost) {
-      alert("Not enough coins to feed!")
-      return
-    }
-
-    addCoins(-cost)
-
-    setOwnedPets((prev) => prev.map(p => {
-      if (p.id === id) {
-        if (Date.now() > p.deathTime) return p 
-        return { ...p, deathTime: p.deathTime + (30 * 60 * 1000) }
-      }
-      return p
-    }))
-  }
-
+  const feedPet = (id: string) => changePets(10, pets =>
+    pets.some(p => p.id === id && p.deathTime > Date.now()) ?
+      pets.map(p => p.id === id ? { ...p, deathTime: p.deathTime + 30 * 60 * 1000 } : p) : null)
   const revivePet = (id: string) => {
-    const petData = PETS.find(p => p.id === id)
-    if (!petData) return
-
-    const reviveCost = Math.floor(petData.price / 2)
-    
-    if (coins < reviveCost) {
-      alert(`Not enough coins! You need ${reviveCost} coins to revive.`)
-      return
-    }
-
-    setOwnedPets((prev) => prev.map(p => {
-      if (p.id === id) {
-        const twentyHours = 20 * 60 * 60 * 1000
-        addCoins(-reviveCost)
-        return { ...p, deathTime: Date.now() + twentyHours }
-      }
-      return p
-    }))
+    const pet = PETS.find(p => p.id === id)
+    return pet ? changePets(Math.floor(pet.price / 2), pets =>
+      pets.some(p => p.id === id && p.deathTime <= Date.now()) ?
+        pets.map(p => p.id === id ? { ...p, deathTime: Date.now() + LIFESPAN } : p) : null) : false
   }
-
-  const isPetAlive = (deathTime: number) => Date.now() < deathTime
-
-  return { ownedPets, buyPet, feedPet, revivePet, isPetAlive }
+  const customizePet = (id: string, name: string, accessory: PetStatus["accessory"]) => {
+    const cleanName = name.trim().slice(0, 24)
+    if (!["none", "bow", "crown", "star"].includes(accessory || "none")) return false
+    return changePets(0, pets => pets.some(p => p.id === id) ?
+      pets.map(p => p.id === id ? { ...p, name: cleanName, accessory } : p) : null)
+  }
+  return { ownedPets, error, customizePet, buyPet, feedPet, revivePet, isPetAlive: (deathTime: number) => Date.now() < deathTime }
 }
+

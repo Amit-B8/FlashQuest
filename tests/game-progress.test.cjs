@@ -1,0 +1,69 @@
+const assert = require("node:assert/strict")
+const { test } = require("node:test")
+const fs = require("node:fs")
+const ts = require("typescript")
+require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText, filename)
+const { emptyProgress, recordAnswer, recordSession, currentDay } = require("../lib/study-progress.ts")
+const { createBackup, parseBackup, restoreBackup } = require("../lib/backup.ts")
+const { writeLocalSave } = require("../lib/local-save.ts")
+class MemoryStorage {
+  constructor(values = {}) { this.values = { ...values }; this.failOnce = null }
+  getItem(key) { return this.values[key] ?? null }
+  setItem(key, value) { if (key === this.failOnce) { this.failOnce = null; throw new Error("Quota") }; this.values[key] = value }
+  removeItem(key) { delete this.values[key] }
+}
+test("daily quests reset at midnight while totals and best streak survive", () => {
+  let p = emptyProgress()
+  for (const day of [1, 2, 3]) p = recordAnswer(p, true, new Date(2026, 11, day, 12))
+  assert.equal(p.streak, 3)
+  p.daily.claimed = ["cards"]
+  p = currentDay(p, new Date(2026, 11, 4, 0))
+  assert.equal(p.daily.answers, 0)
+  assert.deepEqual(p.daily.claimed, [])
+  assert.equal(p.answers, 3)
+  p = recordAnswer(p, false, new Date(2026, 11, 6, 12))
+  assert.equal(p.streak, 1)
+  assert.equal(p.bestStreak, 3)
+  assert.equal(p.xp, 32)
+})
+test("session stats keep the highest accuracy and award study XP", () => {
+  let p = recordSession(emptyProgress(), "set", 5, 5)
+  p = recordSession(p, "set", 3, 5)
+  assert.equal(p.best.set, 100)
+  assert.equal(p.perfect, 1)
+  assert.equal(p.xp, 40)
+  assert.equal(p.daily.sessions, 2)
+})
+test("backup round trip preserves existing data and never exports unrelated keys", () => {
+  const original = new MemoryStorage({
+    "flashquest-sets": JSON.stringify([{ id: "s", name: "Science", cards: [{ question: "Q", answer: "A" }] }]),
+    "flashquest-coins": "225", "flashquest-pets": '[{"id":"dog","deathTime":123,"name":"Buddy","accessory":"bow"}]',
+    "private-token": "not part of backup",
+  })
+  const backup = parseBackup(JSON.stringify(createBackup(original)))
+  assert.equal(backup.data["private-token"], undefined)
+  const target = new MemoryStorage({ "flashquest-coins": "1", "unrelated": "keep" })
+  restoreBackup(backup, target)
+  assert.equal(target.getItem("flashquest-coins"), "225")
+  assert.equal(target.getItem("flashquest-pets"), original.getItem("flashquest-pets"))
+  assert.equal(target.getItem("unrelated"), "keep")
+})
+test("invalid or unexpected backup content is rejected before writing", () => {
+  const target = new MemoryStorage({ "flashquest-coins": "10" })
+  const backup = createBackup(target)
+  backup.data["flashquest-coins"] = "-3"
+  assert.throws(() => restoreBackup(backup, target))
+  assert.equal(target.getItem("flashquest-coins"), "10")
+  backup.data["flashquest-coins"] = "10"
+  backup.data["private-token"] = "bad"
+  assert.throws(() => restoreBackup(backup, target))
+})
+test("a failed multi-key write restores the previous save", () => {
+  const target = new MemoryStorage({ a: "old-a", b: "old-b", other: "untouched" })
+  target.failOnce = "b"
+  assert.throws(() => writeLocalSave({ a: "new-a", b: "new-b", c: "new-c" }, target))
+  assert.deepEqual(target.values, { a: "old-a", b: "old-b", other: "untouched" })
+})
+
