@@ -17,6 +17,15 @@ try {
     localStorage.setItem("flashquest-pets", JSON.stringify([{ id: "dog", deathTime: 1 }]))
   })
   await page.reload()
+  for (const name of [/Create Set/, /Test Yourself/, /^Shop/]) {
+    await page.getByRole("button", { name }).click()
+    await page.goBack()
+    await page.getByRole("button", { name: /Create Set/ }).waitFor()
+    await page.goForward()
+    await page.reload()
+    await page.getByRole("button", { name: /^Back/ }).click()
+    await page.getByRole("button", { name: /Create Set/ }).waitFor()
+  }
   await page.getByRole("button", { name: /Test Yourself/ }).click()
   await page.getByRole("button", { name: "Flashcards", exact: true }).click()
   for (let i = 0; i < 5; i++) {
