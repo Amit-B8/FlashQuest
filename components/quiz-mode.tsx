@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -10,6 +10,7 @@ import {
   Mic, MicOff 
 } from "lucide-react"
 import { useSets, FlashcardSet, Flashcard } from "@/hooks/use-sets"
+import { useStudyProgress } from "@/hooks/use-study-progress"
 import { useCoins } from "@/hooks/use-coins"
 
 type QuizModeProps = {
@@ -20,6 +21,11 @@ export function QuizMode({ onBack }: QuizModeProps) {
   // 1. HOOKS
   const { sets, removeSet, renameSet, addCardToSet, updateCard, deleteCard } = useSets()
   const { coins, addCoins } = useCoins()
+  const study = useStudyProgress()
+  const resolved = useRef(new Map<number, boolean>())
+  const retried = useRef(new Set<number>())
+  const advanced = useRef(new Set<number>())
+  useEffect(() => () => recognitionRef.current?.abort(), [])
 
   // 2. DASHBOARD STATE
   const [expandedSetId, setExpandedSetId] = useState<string | null>(null)
@@ -180,11 +186,19 @@ export function QuizMode({ onBack }: QuizModeProps) {
   // --- GAME LOGIC ---
 
   const startGame = (set: FlashcardSet, mode: "flip" | "type") => {
+    recognitionRef.current?.abort()
+    resolved.current.clear()
+    retried.current.clear()
+    advanced.current.clear()
     setActiveSet(set)
     setGameMode(mode)
     
     // Randomize
-    const shuffled = [...set.cards].sort(() => Math.random() - 0.5)
+    const shuffled = [...set.cards]
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+    }
     setShuffledCards(shuffled)
     
     // Reset stats
@@ -202,6 +216,9 @@ export function QuizMode({ onBack }: QuizModeProps) {
   }
 
   const nextCard = () => {
+    if (advanced.current.has(currentIndex)) return
+    advanced.current.add(currentIndex)
+    recognitionRef.current?.abort()
     setShowAnswer(false)
     setInputAnswer("")
     setFeedback("idle")
@@ -211,6 +228,7 @@ export function QuizMode({ onBack }: QuizModeProps) {
     if (currentIndex < shuffledCards.length - 1) {
       setCurrentIndex(prev => prev + 1)
     } else {
+      if (activeSet) study.finish(activeSet.id, [...resolved.current.values()].filter(Boolean).length, shuffledCards.length)
       setIsFinished(true)
     }
   }
@@ -218,29 +236,39 @@ export function QuizMode({ onBack }: QuizModeProps) {
   // --- ACTION HANDLERS ---
 
   // 1. Flip Mode
-  const handleFlipCorrect = () => { addCoins(1); setScore(s => s + 1); nextCard() }
-  const handleFlipWrong = () => { setMissedQuestions(prev => [...prev, shuffledCards[currentIndex]]); nextCard() }
+  const resolveCard = (correct: boolean) => {
+    if (resolved.current.has(currentIndex)) return false
+    const firstTry = correct && !retried.current.has(currentIndex)
+    resolved.current.set(currentIndex, firstTry)
+    study.answer(firstTry)
+    if (firstTry) setScore(s => s + 1)
+    else setMissedQuestions(prev => [...prev, shuffledCards[currentIndex]])
+    return true
+  }
+  const handleFlipCorrect = () => { if (resolveCard(true)) { addCoins(1); nextCard() } }
+  const handleFlipWrong = () => { if (resolveCard(false)) nextCard() }
 
   // 2. Type Mode
   const handleTypeSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    
+    if (resolved.current.has(currentIndex) || !inputAnswer.trim()) return
     const cleanInput = inputAnswer.trim().toLowerCase()
     const cleanAnswer = shuffledCards[currentIndex].answer.trim().toLowerCase()
 
     if (cleanInput === cleanAnswer) {
       setFeedback("correct")
-      setScore(s => s + 1)
+      resolveCard(true)
       addCoins(2) 
       // Waits for user to click "Next"
     } else {
+      retried.current.add(currentIndex)
       setFeedback("wrong")
     }
   }
 
   const handleTypeSkip = () => {
+    if (!resolveCard(false)) return
     setFeedback("skipped")
-    setMissedQuestions(prev => [...prev, shuffledCards[currentIndex]])
     // Waits for user to click "Next"
   }
 
@@ -436,11 +464,12 @@ export function QuizMode({ onBack }: QuizModeProps) {
       <div className="min-h-screen p-6 flex flex-col items-center justify-center">
         <div className="max-w-md w-full space-y-4">
           
+          {study.error && <p role="alert" className="bg-white p-3 text-red-700">{study.error}</p>}
           {/* Main Result Card */}
           <Card className="p-8 bg-white/95 backdrop-blur shadow-xl text-center border-t-4 border-t-purple-500">
             <h2 className="text-3xl font-bold mb-4">Set Complete!</h2>
             <div className="text-6xl font-black text-purple-600 mb-2">{percentage}%</div>
-            <p className="text-muted-foreground mb-6">You got {score} out of {shuffledCards.length} correct.</p>
+            <p className="text-muted-foreground mb-6">You got {score} out of {shuffledCards.length} correct on the first try.</p>
             
             <div className="flex gap-2 justify-center">
               <Button variant="outline" onClick={() => setGameMode("dashboard")}>Back to Dashboard</Button>
@@ -505,6 +534,7 @@ export function QuizMode({ onBack }: QuizModeProps) {
             </div>
           </div>
 
+          {study.error && <p role="alert" className="bg-white p-3 text-red-700">{study.error}</p>}
           {/* MAIN CARD */}
           <Card className="p-8 bg-white/95 backdrop-blur shadow-xl mb-6 min-h-[300px] flex flex-col justify-center border-t-4 border-t-blue-500">
             
