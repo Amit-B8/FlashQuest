@@ -1,16 +1,16 @@
-﻿import { z } from "zod"
+import { z } from "zod"
 
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
 export const progressSchema = z.object({
   answers: count, correct: count, sessions: count, perfect: count, bosses: count,
-  xp: count, streak: count, lastStudyDay: z.string(),
+  xp: count, streak: count, bestStreak: count.default(0), lastStudyDay: z.string(),
   daily: z.object({ day: z.string(), answers: count, sessions: count, claimed: z.array(z.string()) }),
   best: z.record(z.number().min(0).max(100)),
 })
 export type StudyProgress = z.infer<typeof progressSchema>
 export const emptyProgress = (): StudyProgress => ({
   answers: 0, correct: 0, sessions: 0, perfect: 0, bosses: 0, xp: 0, streak: 0,
-  lastStudyDay: "", daily: { day: "", answers: 0, sessions: 0, claimed: [] }, best: {},
+  bestStreak: 0, lastStudyDay: "", daily: { day: "", answers: 0, sessions: 0, claimed: [] }, best: {},
 })
 export function dayKey(date = new Date()) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-")
@@ -24,9 +24,10 @@ export function recordAnswer(progress: StudyProgress, correct: boolean, date = n
   const p = currentDay(progress, date)
   const yesterday = new Date(date)
   yesterday.setDate(yesterday.getDate() - 1)
+  const streak = p.lastStudyDay === dayKey(date) ? p.streak : p.lastStudyDay === dayKey(yesterday) ? p.streak + 1 : 1
   return {
     ...p, answers: p.answers + 1, correct: p.correct + Number(correct), xp: p.xp + (correct ? 10 : 2),
-    streak: p.lastStudyDay === dayKey(date) ? p.streak : p.lastStudyDay === dayKey(yesterday) ? p.streak + 1 : 1,
+    streak, bestStreak: Math.max(p.bestStreak, streak),
     lastStudyDay: dayKey(date), daily: { ...p.daily, answers: p.daily.answers + 1 },
   }
 }
@@ -49,7 +50,7 @@ export const ACHIEVEMENTS = [
   { title: "First steps", description: "Finish your first round", field: "sessions", target: 1, icon: "🌱" },
   { title: "Perfect round", description: "Get every card right in a round", field: "perfect", target: 1, icon: "🎯" },
   { title: "Century club", description: "Answer 100 cards correctly", field: "correct", target: 100, icon: "💯" },
-  { title: "On a roll", description: "Reach a 3-day study streak", field: "streak", target: 3, icon: "🔥" },
+  { title: "On a roll", description: "Reach a 3-day study streak", field: "bestStreak", target: 3, icon: "🔥" },
   { title: "Boss slayer", description: "Win a flashcard boss battle", field: "bosses", target: 1, icon: "⚔️" },
   { title: "Study legend", description: "Finish 50 rounds", field: "sessions", target: 50, icon: "👑" },
 ] as const
