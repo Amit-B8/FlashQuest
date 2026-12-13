@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useState, useEffect } from "react"
 import { PETS } from "@/lib/data"
@@ -63,6 +63,12 @@ export function usePets() {
       pets.some(p => p.id === id && p.deathTime <= Date.now()) ?
         pets.map(p => p.id === id ? { ...p, deathTime: Date.now() + LIFESPAN } : p) : null) : false
   }
-  return { ownedPets, error, buyPet, feedPet, revivePet, isPetAlive: (deathTime: number) => Date.now() < deathTime }
+  const customizePet = (id: string, name: string, accessory: PetStatus["accessory"]) => {
+    const cleanName = name.trim().slice(0, 24)
+    if (!["none", "bow", "crown", "star"].includes(accessory || "none")) return false
+    return changePets(0, pets => pets.some(p => p.id === id) ?
+      pets.map(p => p.id === id ? { ...p, name: cleanName, accessory } : p) : null)
+  }
+  return { ownedPets, error, customizePet, buyPet, feedPet, revivePet, isPetAlive: (deathTime: number) => Date.now() < deathTime }
 }
 
