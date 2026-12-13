@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useEffect, useState } from "react"
 import { currentDay, emptyProgress, progressSchema, QUESTS, recordAnswer, recordSession, type StudyProgress } from "@/lib/study-progress"
@@ -61,7 +61,7 @@ export function useStudyProgress() {
   return {
     progress, error, claimQuest,
     answer: (correct: boolean) => update(p => recordAnswer(p, correct)),
-    finish: (id: string, correct: number, total: number, boss = false) => update(p => recordSession(p, id, correct, total, boss), boss ? 25 : 0),
+    finish: (id: string, correct: number, total: number) => update(p => recordSession(p, id, correct, total)),
   }
 }
 

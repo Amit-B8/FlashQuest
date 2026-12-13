@@ -126,7 +126,6 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
       </div>
 
       <div className="w-full flex flex-wrap justify-center gap-3 mb-6">
-        <Button className="bg-slate-900 hover:bg-slate-800" onClick={() => onNavigate("boss")}>Challenge the Book Dragon</Button>
         <Button variant="outline" className="bg-white" onClick={() => onNavigate("progress")}>Stats, achievements & backups</Button>
       </div>
       <DailyQuests />

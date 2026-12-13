@@ -3,7 +3,6 @@
 import { useState } from "react"
 import { MemoryGame } from "@/components/memory-game"
 import { WantedGame } from "@/components/wanted-game"
-import { BossBattle } from "@/components/boss-battle"
 import { ProgressScreen } from "@/components/progress-screen"
 import { HomeScreen } from "@/components/home-screen"
 import { CreateSet } from "@/components/create-set"
@@ -12,7 +11,7 @@ import { Shop } from "@/components/shop"
 import { BACKGROUNDS } from "@/lib/data"
 import { useBackground } from "@/hooks/use-background"
 
-export type Screen = "home" | "create" | "test" | "shop" | "memory-game" | "wanted-game" | "progress" | "boss"
+export type Screen = "home" | "create" | "test" | "shop" | "memory-game" | "wanted-game" | "progress"
 
 export default function Page() {
   const [currentScreen, setCurrentScreen] = useState<Screen>("home")
@@ -43,7 +42,6 @@ export default function Page() {
 
       {/* 2. WRAPPER: flex-1 ensures this takes up all available space, pushing footer down */}
       <div className="flex-1 w-full max-w-4xl mx-auto flex flex-col">
-        {currentScreen === "boss" && <BossBattle onBack={() => navigateTo("home")} />}
         {currentScreen === "progress" && <ProgressScreen onBack={() => navigateTo("home")} />}
         {currentScreen === "home" && <HomeScreen onNavigate={navigateTo} />}
         {currentScreen === "create" && <CreateSet onBack={() => navigateTo("home")} />}
