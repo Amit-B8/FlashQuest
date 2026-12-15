@@ -30,6 +30,11 @@ export function QuizMode({ onBack }: QuizModeProps) {
   // 2. DASHBOARD STATE
   const [expandedSetId, setExpandedSetId] = useState<string | null>(null)
 
+  const [setSearch, setSetSearch] = useState("")
+  const filteredSets = sets.filter(set =>
+    set.name.toLowerCase().includes(setSearch.trim().toLowerCase())
+  )
+
   // 3. GAME STATE
   const [activeSet, setActiveSet] = useState<FlashcardSet | null>(null)
   const [gameMode, setGameMode] = useState<"dashboard" | "flip" | "type">("dashboard")
@@ -354,14 +359,30 @@ export function QuizMode({ onBack }: QuizModeProps) {
             </h1>
           </div>
 
+          {sets.length > 0 && (
+            <div className="mb-6 rounded-xl bg-white/95 p-4 shadow-sm">
+              <label htmlFor="set-search" className="mb-2 block text-sm font-semibold text-slate-700">Search your sets</label>
+              <div className="flex gap-2">
+                <Input id="set-search" type="search" placeholder="Search by set name..." value={setSearch}
+                  onChange={e => setSetSearch(e.target.value)} className="min-w-0" />
+                {setSearch && <Button variant="outline" onClick={() => setSetSearch("")}>Clear</Button>}
+              </div>
+              <p role="status" className="mt-2 text-sm text-slate-500">{filteredSets.length} of {sets.length} sets</p>
+            </div>
+          )}
+
           <div className="grid gap-4">
             {sets.length === 0 ? (
               <div className="text-center p-8 bg-white/80 rounded-xl border-2 border-dashed border-gray-300">
                 <p className="text-gray-500 mb-4">No flashcards found!</p>
                 <Button onClick={onBack} variant="outline">Go Create One</Button>
               </div>
+            ) : filteredSets.length === 0 ? (
+              <div className="rounded-xl bg-white/90 p-8 text-center">
+                <p className="text-slate-600">No sets match your search. Try another name or clear the search.</p>
+              </div>
             ) : (
-              sets.map((set) => {
+              filteredSets.map((set) => {
                 const isOpen = expandedSetId === set.id
                 
                 return (
