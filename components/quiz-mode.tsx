@@ -10,14 +10,17 @@ import {
   Mic, MicOff 
 } from "lucide-react"
 import { useSets, FlashcardSet, Flashcard } from "@/hooks/use-sets"
+import { rememberStudy, type RecentStudy } from "@/lib/recent-study"
 import { useStudyProgress } from "@/hooks/use-study-progress"
 import { useCoins } from "@/hooks/use-coins"
 
 type QuizModeProps = {
   onBack: () => void
+  studyRequest?: RecentStudy | null
+  onStudyStarted?: () => void
 }
 
-export function QuizMode({ onBack }: QuizModeProps) {
+export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps) {
   // 1. HOOKS
   const { sets, removeSet, renameSet, addCardToSet, updateCard, deleteCard } = useSets()
   const { coins, addCoins } = useCoins()
@@ -191,6 +194,8 @@ export function QuizMode({ onBack }: QuizModeProps) {
   // --- GAME LOGIC ---
 
   const startGame = (set: FlashcardSet, mode: "flip" | "type") => {
+    if (!set.cards.length) return
+    rememberStudy({ setId: set.id, mode })
     recognitionRef.current?.abort()
     resolved.current.clear()
     retried.current.clear()
@@ -219,6 +224,15 @@ export function QuizMode({ onBack }: QuizModeProps) {
     setSpokenText("") // Reset voice
     setIsListening(false)
   }
+
+  const startedRequest = useRef<RecentStudy | null>(null)
+  useEffect(() => {
+    if (!studyRequest || startedRequest.current === studyRequest || !sets.length) return
+    startedRequest.current = studyRequest
+    const set = sets.find(set => set.id === studyRequest.setId)
+    if (set?.cards.length) startGame(set, studyRequest.mode)
+    onStudyStarted?.()
+  }, [studyRequest, sets, onStudyStarted])
 
   const nextCard = () => {
     if (advanced.current.has(currentIndex)) return
