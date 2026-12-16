@@ -1,5 +1,6 @@
 "use client"
 
+import type { RecentStudy } from "@/lib/recent-study"
 import { useEffect, useState } from "react"
 import { MemoryGame } from "@/components/memory-game"
 import { WantedGame } from "@/components/wanted-game"
@@ -21,6 +22,7 @@ function historyScreen(): Screen {
 
 export default function Page() {
   const [currentScreen, setCurrentScreen] = useState<Screen>("home")
+  const [studyRequest, setStudyRequest] = useState<RecentStudy | null>(null)
   const { activeBackground } = useBackground()
 
   useEffect(() => {
@@ -28,13 +30,14 @@ export default function Page() {
     const screen = historyScreen()
     window.history.replaceState({ ...window.history.state, flashquestScreen: screen }, "")
     setCurrentScreen(screen)
-    const onPopState = () => setCurrentScreen(historyScreen())
+    const onPopState = () => { setStudyRequest(null); setCurrentScreen(historyScreen()) }
     window.addEventListener("popstate", onPopState)
     return () => window.removeEventListener("popstate", onPopState)
   }, [])
 
   const navigateTo = (screen: Screen) => {
     if (screen === currentScreen) return
+    if (screen !== "test") setStudyRequest(null)
     window.history.pushState({
       ...window.history.state,
       flashquestScreen: screen,
@@ -73,9 +76,9 @@ export default function Page() {
       {/* 2. WRAPPER: flex-1 ensures this takes up all available space, pushing footer down */}
       <div className="flex-1 w-full max-w-4xl mx-auto flex flex-col">
         {currentScreen === "progress" && <ProgressScreen onBack={() => goBackTo("home")} />}
-        {currentScreen === "home" && <HomeScreen onNavigate={navigateTo} />}
+        {currentScreen === "home" && <HomeScreen onNavigate={navigateTo} onStudyAgain={recent => { setStudyRequest(recent); navigateTo("test") }} />}
         {currentScreen === "create" && <CreateSet onBack={() => goBackTo("home")} />}
-        {currentScreen === "test" && <QuizMode onBack={() => goBackTo("home")} />}
+        {currentScreen === "test" && <QuizMode studyRequest={studyRequest} onStudyStarted={() => setStudyRequest(null)} onBack={() => goBackTo("home")} />}
         {currentScreen === "shop" && <Shop onBack={() => goBackTo("home")} onPlayGame={handlePlayGame} />}
         {currentScreen === "memory-game" && <MemoryGame onBack={() => goBackTo("shop")} />}
         {currentScreen === "wanted-game" && <WantedGame onBack={() => goBackTo("shop")} />}

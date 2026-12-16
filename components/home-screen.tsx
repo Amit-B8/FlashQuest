@@ -2,6 +2,7 @@
 
 import { PetCustomization, ACCESSORIES } from "@/components/pet-customization"
 import { useStudyProgress } from "@/hooks/use-study-progress"
+import { readRecentStudy, type RecentStudy } from "@/lib/recent-study"
 import { DailyQuests } from "@/components/daily-quests"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
@@ -16,11 +17,15 @@ import type { Screen } from "@/app/page"
 
 type HomeScreenProps = {
   onNavigate: (screen: Screen) => void
+  onStudyAgain: (recent: RecentStudy) => void
 }
 
-export function HomeScreen({ onNavigate }: HomeScreenProps) {
+export function HomeScreen({ onNavigate, onStudyAgain }: HomeScreenProps) {
   const { coins } = useCoins()
   const { sets } = useSets()
+  const [recent, setRecent] = useState<RecentStudy | null>(null)
+  useEffect(() => { setRecent(readRecentStudy()) }, [])
+  const recentSet = sets.find(set => set.id === recent?.setId && set.cards.length > 0)
   const { currentAvatar } = useAvatar()
   const { ownedPets, feedPet, revivePet, isPetAlive, customizePet, error: petError } = usePets()
   const { progress } = useStudyProgress()
@@ -128,6 +133,18 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
       <div className="w-full flex flex-wrap justify-center gap-3 mb-6">
         <Button variant="outline" className="bg-white" onClick={() => onNavigate("progress")}>Stats, achievements & backups</Button>
       </div>
+      {recent && recentSet && (
+        <Card className="w-full mb-6 p-5 bg-white border-purple-200">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold text-purple-700">Jump back into studying</h2>
+              <p className="font-semibold text-slate-800 break-words">{recentSet.name}</p>
+              <p className="text-sm text-slate-500">{recentSet.cards.length} cards ? {recent.mode === "flip" ? "Flashcards" : "Type Test"} ? Start a fresh round</p>
+            </div>
+            <Button onClick={() => onStudyAgain(recent)}>Study again</Button>
+          </div>
+        </Card>
+      )}
       <DailyQuests />
       <p className="text-sm text-slate-600 bg-white/90 rounded-lg px-4 py-2 mb-6">Saved on this device ? Back up your progress before clearing browser data.</p>
 
