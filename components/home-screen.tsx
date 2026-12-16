@@ -23,6 +23,7 @@ type HomeScreenProps = {
 export function HomeScreen({ onNavigate, onStudyAgain }: HomeScreenProps) {
   const { coins } = useCoins()
   const { sets } = useSets()
+  const totalCards = sets.reduce((total, set) => total + set.cards.length, 0)
   const [recent, setRecent] = useState<RecentStudy | null>(null)
   useEffect(() => { setRecent(readRecentStudy()) }, [])
   const recentSet = sets.find(set => set.id === recent?.setId && set.cards.length > 0)
@@ -100,7 +101,7 @@ export function HomeScreen({ onNavigate, onStudyAgain }: HomeScreenProps) {
           <BookOpen className="w-10 h-10" />
           <div className="text-center">
             <p className="font-bold text-lg">Create Set</p>
-            <p className="text-sm text-blue-100">{sets.length} sets created</p>
+            <p className="text-sm text-blue-100">{sets.length} {sets.length === 1 ? "set" : "sets"} &middot; {totalCards} {totalCards === 1 ? "card" : "cards"}</p>
           </div>
         </Button>
 
