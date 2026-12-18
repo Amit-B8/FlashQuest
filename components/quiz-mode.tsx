@@ -568,6 +568,20 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                 <span className="font-bold text-yellow-900 text-sm">{coins} coins</span>
               </div>
             </div>
+            <div
+              role="progressbar"
+              aria-label="Question progress"
+              aria-valuemin={0}
+              aria-valuemax={shuffledCards.length}
+              aria-valuenow={currentIndex + 1}
+              aria-valuetext={`Question ${currentIndex + 1} of ${shuffledCards.length}`}
+              className="mt-4 h-2 w-full overflow-hidden rounded-full bg-purple-100"
+            >
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-blue-500 to-purple-600 transition-[width] duration-300 motion-reduce:transition-none"
+                style={{ width: `${((currentIndex + 1) / shuffledCards.length) * 100}%` }}
+              />
+            </div>
           </div>
 
           {study.error && <p role="alert" className="bg-white p-3 text-red-700">{study.error}</p>}
