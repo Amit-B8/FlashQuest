@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { 
   ArrowLeft, Check, X, Trophy, Trash2, Pencil, Plus, 
   ChevronDown, ChevronUp, RotateCw, Keyboard, AlertCircle, Upload, 
-  Mic, MicOff 
+  Mic, MicOff, Star 
 } from "lucide-react"
 import { useSets, FlashcardSet, Flashcard } from "@/hooks/use-sets"
 import { rememberStudy, type RecentStudy } from "@/lib/recent-study"
@@ -22,7 +22,7 @@ type QuizModeProps = {
 
 export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps) {
   // 1. HOOKS
-  const { sets, removeSet, renameSet, addCardToSet, updateCard, deleteCard } = useSets()
+  const { sets, toggleFavorite, removeSet, renameSet, addCardToSet, updateCard, deleteCard } = useSets()
   const { coins, addCoins } = useCoins()
   const study = useStudyProgress()
   const resolved = useRef(new Map<number, boolean>())
@@ -33,10 +33,11 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   // 2. DASHBOARD STATE
   const [expandedSetId, setExpandedSetId] = useState<string | null>(null)
 
+  const [favoriteError, setFavoriteError] = useState("")
   const [setSearch, setSetSearch] = useState("")
   const filteredSets = sets.filter(set =>
     set.name.toLowerCase().includes(setSearch.trim().toLowerCase())
-  )
+  ).sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite))
 
   // 3. GAME STATE
   const [activeSet, setActiveSet] = useState<FlashcardSet | null>(null)
@@ -385,6 +386,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
             </div>
           )}
 
+          {favoriteError && <p role="alert" className="mb-4 rounded-lg bg-white p-3 text-red-700">{favoriteError}</p>}
           <div className="grid gap-4">
             {sets.length === 0 ? (
               <div className="text-center p-8 bg-white/80 rounded-xl border-2 border-dashed border-gray-300">
@@ -428,7 +430,17 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                           </div>
 
                           {/* RIGHT: Management */}
-                          <div className="flex gap-1 self-start">
+                          <div className="flex flex-wrap gap-1 self-start">
+                             <Button variant="ghost" size="icon"
+                               aria-label={set.favorite ? "Unfavorite " + set.name : "Favorite " + set.name}
+                               aria-pressed={!!set.favorite}
+                               title={set.favorite ? "Remove from favorites" : "Favorite this set"}
+                               onClick={() => {
+                                 try { toggleFavorite(set.id); setFavoriteError("") }
+                                 catch { setFavoriteError("Could not save your favorite. Your browser storage may be full.") }
+                               }}>
+                               <Star className={set.favorite ? "w-5 h-5 fill-amber-400 text-amber-500" : "w-5 h-5 text-slate-400"} />
+                             </Button>
                              <Button variant="ghost" size="icon" onClick={(e) => openAddModal(e, set.id)} title="Add Card">
                                  <Plus className="w-5 h-5 text-gray-400 hover:text-green-600" />
                              </Button>

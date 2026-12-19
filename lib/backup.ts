@@ -1,4 +1,4 @@
-﻿import { z } from "zod"
+import { z } from "zod"
 import { progressSchema } from "./study-progress"
 import { writeLocalSave } from "./local-save"
 
@@ -6,7 +6,7 @@ const text = z.string().max(20000)
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
 const list = z.array(z.string().max(100)).max(1000)
 const card = z.object({ question: text, answer: text, image: z.string().max(1000000).optional() })
-const sets = z.array(z.object({ id: z.string().min(1).max(200), name: text, cards: z.array(card).max(10000) })).max(1000)
+const sets = z.array(z.object({ id: z.string().min(1).max(200), name: text, favorite: z.boolean().optional(), cards: z.array(card).max(10000) })).max(1000)
 const pets = z.array(z.object({
   id: z.string().min(1).max(100), deathTime: count,
   name: z.string().max(24).optional(), accessory: z.enum(["none", "bow", "crown", "star"]).optional(),

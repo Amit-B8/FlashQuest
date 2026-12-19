@@ -12,6 +12,7 @@ export type FlashcardSet = {
   id: string
   name: string
   cards: Flashcard[]
+  favorite?: boolean
 }
 
 // --- 1. DEFINE THE DEFAULT SET HERE ---
@@ -58,6 +59,13 @@ export function useSets() {
     saveSets(newSets)
   }
 
+  const toggleFavorite = (id: string) => {
+    const latest: FlashcardSet[] = JSON.parse(localStorage.getItem("flashquest-sets") || "[]")
+    const updated = latest.map(set => set.id === id ? { ...set, favorite: !set.favorite } : set)
+    localStorage.setItem("flashquest-sets", JSON.stringify(updated))
+    setSets(updated)
+  }
+
   const removeSet = (id: string) => {
     const newSets = sets.filter((s) => s.id !== id)
     saveSets(newSets)
@@ -100,5 +108,5 @@ export function useSets() {
     saveSets(newSets)
   }
 
-  return { sets, addSet, removeSet, renameSet, addCardToSet, updateCard, deleteCard }
+  return { sets, toggleFavorite, addSet, removeSet, renameSet, addCardToSet, updateCard, deleteCard }
 }
