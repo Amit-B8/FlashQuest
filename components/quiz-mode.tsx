@@ -40,6 +40,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   ).sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite))
 
   // 3. GAME STATE
+  const [isReviewRound, setIsReviewRound] = useState(false)
   const [activeSet, setActiveSet] = useState<FlashcardSet | null>(null)
   const [gameMode, setGameMode] = useState<"dashboard" | "flip" | "type">("dashboard")
   
@@ -194,8 +195,9 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
 
   // --- GAME LOGIC ---
 
-  const startGame = (set: FlashcardSet, mode: "flip" | "type") => {
+  const startGame = (set: FlashcardSet, mode: "flip" | "type", review = false) => {
     if (!set.cards.length) return
+    setIsReviewRound(review)
     rememberStudy({ setId: set.id, mode })
     recognitionRef.current?.abort()
     resolved.current.clear()
@@ -248,7 +250,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
     if (currentIndex < shuffledCards.length - 1) {
       setCurrentIndex(prev => prev + 1)
     } else {
-      if (activeSet) study.finish(activeSet.id, [...resolved.current.values()].filter(Boolean).length, shuffledCards.length)
+      if (activeSet) study.finish(activeSet.id, [...resolved.current.values()].filter(Boolean).length, shuffledCards.length, isReviewRound)
       setIsFinished(true)
     }
   }
@@ -514,14 +516,15 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
           {study.error && <p role="alert" className="bg-white p-3 text-red-700">{study.error}</p>}
           {/* Main Result Card */}
           <Card className="p-8 bg-white/95 backdrop-blur shadow-xl text-center border-t-4 border-t-purple-500">
-            <h2 className="text-3xl font-bold mb-4">Set Complete!</h2>
+            <h2 className="text-3xl font-bold mb-4">{isReviewRound ? "Review Complete!" : "Set Complete!"}</h2>
+            {isReviewRound && <p className="mb-3 text-sm text-slate-600">Review practice earns XP without changing your full-set personal best.</p>}
             <div className="text-6xl font-black text-purple-600 mb-2">{percentage}%</div>
             <p className="text-muted-foreground mb-6">You got {score} out of {shuffledCards.length} correct on the first try.</p>
             
             <div className="flex flex-wrap gap-2 justify-center">
               <Button variant="outline" onClick={() => { recognitionRef.current?.abort(); setGameMode("dashboard") }}>Back to Dashboard</Button>
-              <Button onClick={() => startGame(activeSet, gameMode === "flip" ? "flip" : "type")}>Play Again</Button>
-              {missedQuestions.length > 0 && <Button variant="outline" onClick={() => startGame({ ...activeSet, cards: missedQuestions }, gameMode === "flip" ? "flip" : "type")}>Practice missed cards</Button>}
+              <Button onClick={() => startGame(activeSet, gameMode === "flip" ? "flip" : "type", isReviewRound)}>Play Again</Button>
+              {missedQuestions.length > 0 && <Button variant="outline" onClick={() => startGame({ ...activeSet, cards: missedQuestions }, gameMode === "flip" ? "flip" : "type", true)}>Practice missed cards</Button>}
             </div>
           </Card>
 
