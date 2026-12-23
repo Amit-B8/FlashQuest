@@ -153,11 +153,11 @@ export function HomeScreen({ onNavigate, onStudyAgain }: HomeScreenProps) {
       {/* --- PETS & PLANTS SECTION --- */}
       {ownedPets.length > 0 && (
         <div className="w-full max-w-2xl pt-8 border-t border-slate-200/50 mb-12">
-          <h2 className="text-center text-slate-400 font-bold uppercase tracking-widest text-xs mb-8">
+          <h2 className="mx-auto w-fit rounded-full bg-white px-4 py-2 text-center text-slate-700 font-bold uppercase tracking-widest text-sm mb-8">
             Your Companions
           </h2>
           
-          <div className="flex flex-wrap justify-center gap-10">
+          <div className="flex flex-wrap justify-center gap-6">
             {ownedPets.map((status) => {
               const data = PETS.find(p => p.id === status.id);
               if (!data) return null;
@@ -165,7 +165,7 @@ export function HomeScreen({ onNavigate, onStudyAgain }: HomeScreenProps) {
               const alive = isPetAlive(status.deathTime);
 
               return (
-                <div key={status.id} className="flex flex-col items-center min-w-[100px]">
+                <div key={status.id} className="flex min-w-0 w-full max-w-xs flex-col items-center rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm [overflow-wrap:anywhere] [&_button]:min-h-10">
                   
                   {/* ICON CONTAINER: 
                       We put the 'group' class here on the box. 
@@ -180,13 +180,13 @@ export function HomeScreen({ onNavigate, onStudyAgain }: HomeScreenProps) {
 
                   <span className="text-xl" aria-label={status.accessory || "No accessory"}>{ACCESSORIES.find(a => a.id === status.accessory)?.icon}</span>
                   <p className="text-xs font-semibold text-purple-700 mt-2">{progress.correct >= 100 ? "Legendary companion" : progress.correct >= 25 ? "Study buddy" : "New friend"}</p>
-                  <p className="text-xs text-slate-500">{progress.correct >= 100 ? "Fully evolved!" : Math.max(0, (progress.correct >= 25 ? 100 : 25) - progress.correct) + " correct cards to evolve"}</p>
+                  <p className="text-sm text-slate-600 text-center">{progress.correct >= 100 ? "Fully evolved!" : Math.max(0, (progress.correct >= 25 ? 100 : 25) - progress.correct) + " correct cards to evolve"}</p>
                   {/* Name, Timer & Interaction */}
-                  <div className="text-center mt-1 flex flex-col items-center">
+                  <div className="min-w-0 max-w-full text-center mt-1 flex flex-col items-center">
                     <p className="text-sm font-bold text-slate-600">{status.name || data.name}</p>
                     
                     {/* Timer Logic */}
-                    <p className={`text-[10px] font-mono font-bold mt-1 ${alive ? "text-green-500" : "text-red-400"}`}>
+                    <p className={`text-sm font-mono font-bold mt-1 ${alive ? "text-green-800" : "text-red-700"}`}>
                       {alive ? getTimeLeft(status.deathTime) : "Needs Revive"}
                     </p>
 
@@ -194,7 +194,7 @@ export function HomeScreen({ onNavigate, onStudyAgain }: HomeScreenProps) {
                       <Button 
                         variant="outline" 
                         size="sm" 
-                        className="h-7 px-3 mt-2 text-[10px] font-bold bg-yellow-50 hover:bg-yellow-100 border-yellow-200 text-yellow-700 rounded-full shadow-sm"
+                        className="h-auto min-h-10 max-w-full whitespace-normal px-3 py-2 mt-2 text-sm font-bold bg-yellow-50 hover:bg-yellow-100 border-yellow-300 text-yellow-900 hover:text-yellow-950 rounded-full shadow-sm"
                         onClick={() => feedPet(status.id)}
                       >
                         FEED (10¢) TO ADD 30 MINS
@@ -203,7 +203,7 @@ export function HomeScreen({ onNavigate, onStudyAgain }: HomeScreenProps) {
                       <Button 
                         variant="default" 
                         size="sm" 
-                        className="h-7 px-3 mt-2 text-[10px] font-bold bg-purple-600 hover:bg-purple-700 text-white rounded-full shadow-md animate-pulse"
+                        className="h-auto min-h-10 max-w-full whitespace-normal px-3 py-2 mt-2 text-sm font-bold bg-purple-600 hover:bg-purple-700 text-white rounded-full shadow-md"
                         onClick={() => revivePet(status.id)}
                       >
                         REVIVE ({Math.floor(data.price / 2)}¢)
