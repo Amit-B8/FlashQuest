@@ -2,9 +2,6 @@ import type React from "react"
 import type { Metadata } from "next"
 import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
-// 1. IMPORT THE DEV TOOLS COMPONENT
-// import { DevTools } from "@/components/dev-tools" 
-
 
 export const metadata: Metadata = {
   title: "FlashQuest - Gamified Flashcard Learning",
@@ -30,8 +27,6 @@ export default function RootLayout({
       <body className={`font-sans antialiased`}>
         {/* The Main App Content */}
         {children}
-        {/* 2. ADD THIS LINE HERE so the button actually shows up */}
-        {/* <DevTools /> */}
 
         <Analytics />
       </body>
