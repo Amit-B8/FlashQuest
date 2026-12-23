@@ -28,7 +28,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   const resolved = useRef(new Map<number, boolean>())
   const retried = useRef(new Set<number>())
   const advanced = useRef(new Set<number>())
-  useEffect(() => () => recognitionRef.current?.abort(), [])
+  useEffect(() => () => stopListening(false), [])
 
   // 2. DASHBOARD STATE
   const [expandedSetId, setExpandedSetId] = useState<string | null>(null)
@@ -55,6 +55,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   // VOICE STATE (New)
   const [isListening, setIsListening] = useState(false)
   const [spokenText, setSpokenText] = useState("")
+  const [speechError, setSpeechError] = useState("")
   const recognitionRef = useRef<any>(null)
 
   // Type Logic State
@@ -145,52 +146,69 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
     setExpandedSetId(expandedSetId === id ? null : id)
   }
   
-  // --- VOICE LOGIC (FIXED FOR MOBILE) ---
-  // We removed the useEffect here because it breaks mobile support.
-  // Initialization now happens directly in the click handler below.
+  // Detach callbacks before aborting so an old session cannot affect a new card.
+  function stopListening(updateUI = true) {
+    const recognition = recognitionRef.current
+    recognitionRef.current = null
+    if (recognition) {
+      recognition.onstart = recognition.onresult = recognition.onerror = recognition.onend = null
+      recognition.abort()
+    }
+    if (updateUI) {
+      setIsListening(false)
+      setSpeechError("")
+    }
+  }
 
   const toggleListening = () => {
-    // 1. If already listening, stop it.
-    if (isListening) {
-      if (recognitionRef.current) recognitionRef.current.stop()
-      setIsListening(false)
+    if (recognitionRef.current) {
+      stopListening()
       return
     }
-
-    // 2. Initialize Speech Recognition specifically ON CLICK (Required for iOS/Android)
+    setSpeechError("")
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-
     if (!SpeechRecognition) {
-      alert("Voice control is not supported in this browser. Please try Chrome or Safari.")
+      setSpeechError("Voice input isn't supported in this browser. Try Chrome, or use Show Answer to keep studying.")
       return
     }
 
-    const recognition = new SpeechRecognition()
-    recognition.lang = "en-US"
-    recognition.continuous = false 
-    recognition.interimResults = true
-
-    recognition.onstart = () => {
+    try {
+      const recognition = new SpeechRecognition()
+      recognition.lang = "en-US"
+      recognition.continuous = false
+      recognition.interimResults = true
+      recognitionRef.current = recognition
       setIsListening(true)
       setSpokenText("")
-    }
 
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript
-      setSpokenText(transcript)
+      recognition.onresult = (event: any) => {
+        if (recognitionRef.current !== recognition) return
+        setSpokenText(event.results[0][0].transcript)
+      }
+      recognition.onerror = (event: { error: string }) => {
+        if (recognitionRef.current !== recognition) return
+        const messages: Record<string, string> = {
+          network: "Voice recognition couldn't connect to its speech service. Check your internet connection and try Say Answer again, or use Show Answer to keep studying.",
+          "not-allowed": "Microphone access was blocked. Allow microphone access in your browser's site settings, then try again.",
+          "service-not-allowed": "Your browser's speech service is unavailable. Try Chrome, or use Show Answer to keep studying.",
+          "audio-capture": "No working microphone was found. Check your microphone connection and browser settings.",
+          "no-speech": "No speech was detected. Try Say Answer again and speak clearly.",
+        }
+        stopListening()
+        if (event.error !== "aborted") {
+          setSpeechError(messages[event.error] || "Voice input couldn't start. Try again, or use Show Answer to keep studying.")
+        }
+      }
+      recognition.onend = () => {
+        if (recognitionRef.current !== recognition) return
+        recognitionRef.current = null
+        setIsListening(false)
+      }
+      recognition.start()
+    } catch {
+      stopListening()
+      setSpeechError("Voice input couldn't start. Check microphone permissions and try again, or use Show Answer to keep studying.")
     }
-
-    recognition.onerror = (event: any) => {
-      console.error("Speech error", event.error)
-      setIsListening(false)
-    }
-
-    recognition.onend = () => {
-      setIsListening(false)
-    }
-
-    recognitionRef.current = recognition
-    recognition.start()
   }
 
   // --- GAME LOGIC ---
@@ -199,7 +217,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
     if (!set.cards.length) return
     setIsReviewRound(review)
     rememberStudy({ setId: set.id, mode })
-    recognitionRef.current?.abort()
+    stopListening()
     resolved.current.clear()
     retried.current.clear()
     advanced.current.clear()
@@ -240,7 +258,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   const nextCard = () => {
     if (advanced.current.has(currentIndex)) return
     advanced.current.add(currentIndex)
-    recognitionRef.current?.abort()
+    stopListening()
     setShowAnswer(false)
     setInputAnswer("")
     setFeedback("idle")
@@ -522,7 +540,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
             <p className="text-muted-foreground mb-6">You got {score} out of {shuffledCards.length} correct on the first try.</p>
             
             <div className="flex flex-wrap gap-2 justify-center">
-              <Button variant="outline" onClick={() => { recognitionRef.current?.abort(); setGameMode("dashboard") }}>Back to Dashboard</Button>
+              <Button variant="outline" onClick={() => { stopListening(); setGameMode("dashboard") }}>Back to Dashboard</Button>
               <Button onClick={() => startGame(activeSet, gameMode === "flip" ? "flip" : "type", isReviewRound)}>Play Again</Button>
               {missedQuestions.length > 0 && <Button variant="outline" onClick={() => startGame({ ...activeSet, cards: missedQuestions }, gameMode === "flip" ? "flip" : "type", true)}>Practice missed cards</Button>}
             </div>
@@ -569,7 +587,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
           
           {/* HEADER */}
           <div className="bg-white/90 backdrop-blur-md p-4 rounded-xl shadow-sm mb-6 border border-white/50">
-            <Button variant="ghost" onClick={() => { recognitionRef.current?.abort(); setGameMode("dashboard") }} className="mb-2 pl-0 hover:bg-transparent">
+            <Button variant="ghost" onClick={() => { stopListening(); setGameMode("dashboard") }} className="mb-2 pl-0 hover:bg-transparent">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Exit to Dashboard
             </Button>
@@ -631,6 +649,8 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                     </div>
 
                     <p className="text-3xl font-bold mb-4 text-slate-900 text-balance">{currentCard.question}</p>
+
+                    {speechError && !showAnswer && <p role="alert" className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{speechError}</p>}
 
                     {/* SHOW TRANSCRIPT IF SPOKEN */}
                     {spokenText && !showAnswer && (
