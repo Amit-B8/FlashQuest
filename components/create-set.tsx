@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -12,9 +12,10 @@ import { useSets, Flashcard } from "@/hooks/use-sets" // This imports the type w
 
 type CreateSetProps = {
   onBack: () => void
+  onDirtyChange?: (dirty: boolean) => void
 }
 
-export function CreateSet({ onBack }: CreateSetProps) {
+export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
   const { addSet, sets, updateCard, deleteCard, addCardToSet } = useSets()
   
   // Form State
@@ -24,6 +25,7 @@ export function CreateSet({ onBack }: CreateSetProps) {
   const [currentImage, setCurrentImage] = useState<string | undefined>(undefined)
   
   // Data State: Explicitly using Flashcard type
+  const [draftEditIndex, setDraftEditIndex] = useState<number | null>(null)
   const [cards, setCards] = useState<Flashcard[]>([])
   
   // UI State
@@ -39,11 +41,28 @@ export function CreateSet({ onBack }: CreateSetProps) {
   const [formAnswer, setFormAnswer] = useState("")
   const [formImage, setFormImage] = useState<string | undefined>(undefined)
 
+  const modalOriginal = useRef("")
+  const modalDirty = isModalOpen && JSON.stringify([formQuestion, formAnswer, formImage]) !== modalOriginal.current
+  const hasCardInput = !!(currentQuestion || currentAnswer || currentImage || draftEditIndex !== null)
+  const dirty = !!(setName || cards.length || hasCardInput || modalDirty)
+  useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
+  const clearCardInput = () => {
+    setCurrentQuestion(""); setCurrentAnswer(""); setCurrentImage(undefined); setDraftEditIndex(null)
+  }
+  const cancelCardEdit = () => {
+    if (!hasCardInput || confirm("Discard the unsaved changes to this card?")) clearCardInput()
+  }
+  const closeModal = () => {
+    if (!modalDirty || confirm("Discard the unsaved changes to this card?")) setIsModalOpen(false)
+  }
+
   // --- ADDED: MODAL & EXISTING CARD HANDLERS ---
   const openEditModal = (e: React.MouseEvent, setId: string, index: number, card: Flashcard) => {
     e.stopPropagation() // Prevents the set from collapsing when you click edit
     setEditingSetId(setId)
     setEditingCardIndex(index)
+    modalOriginal.current = JSON.stringify([card.question, card.answer, card.image])
     setFormQuestion(card.question)
     setFormAnswer(card.answer)
     setFormImage(card.image)
@@ -54,6 +73,7 @@ export function CreateSet({ onBack }: CreateSetProps) {
     e.stopPropagation()
     setEditingSetId(setId)
     setEditingCardIndex(null) // null means we are adding
+    modalOriginal.current = JSON.stringify(["", "", undefined])
     setFormQuestion("")
     setFormAnswer("")
     setFormImage(undefined)
@@ -120,34 +140,33 @@ export function CreateSet({ onBack }: CreateSetProps) {
     }
 
     if (currentQuestion.trim() && currentAnswer.trim()) {
-      setCards([...cards, { 
-        question: currentQuestion, 
-        answer: currentAnswer,
-        image: currentImage
-      }])
-      // Reset inputs
-      setCurrentQuestion("")
-      setCurrentAnswer("")
-      setCurrentImage(undefined)
+      const card = { question: currentQuestion, answer: currentAnswer, image: currentImage }
+      setCards(previous => draftEditIndex === null ? [...previous, card] :
+        previous.map((original, index) => index === draftEditIndex ? card : original))
+      clearCardInput()
     }
   }
 
   const handleEditCard = (index: number) => {
+    if (hasCardInput && !confirm("Discard your current card edits and edit this card instead?")) return
     const cardToEdit = cards[index]
+    setDraftEditIndex(index)
     setCurrentQuestion(cardToEdit.question)
     setCurrentAnswer(cardToEdit.answer)
     setCurrentImage(cardToEdit.image)
     
-    const newCards = cards.filter((_, i) => i !== index)
-    setCards(newCards)
   }
 
   const handleDeleteCard = (index: number) => {
+    if (!confirm("Delete this draft card?")) return
+    if (draftEditIndex === index) clearCardInput()
+    else if (draftEditIndex !== null && draftEditIndex > index) setDraftEditIndex(draftEditIndex - 1)
     const newCards = cards.filter((_, i) => i !== index)
     setCards(newCards)
   }
 
   const handleSaveSet = () => {
+    if (hasCardInput) { alert("Save or cancel the card you are editing before saving the set."); return }
     if (setName.trim() && cards.length > 0) {
       const formattedName = setName.trim()
       const nameExists = sets.some(
@@ -159,12 +178,17 @@ export function CreateSet({ onBack }: CreateSetProps) {
         return
       }
 
-      addSet({
-        id: Date.now().toString(),
-        name: formattedName,
-        cards,
-      })
-      onBack()
+      try {
+        addSet({
+          id: Date.now().toString(),
+          name: formattedName,
+          cards,
+        })
+        onDirtyChange?.(false)
+        onBack()
+      } catch {
+        alert("Your set could not save. Your draft is still here; check browser storage and try again.")
+      }
     }
   }
 
@@ -237,7 +261,7 @@ export function CreateSet({ onBack }: CreateSetProps) {
             </div>
 
             <div className="flex justify-end gap-2 mt-6">
-              <Button variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+              <Button variant="ghost" onClick={closeModal}>Cancel</Button>
               <Button onClick={handleSaveModalCard} disabled={!formQuestion || !formAnswer}>Save Card</Button>
             </div>
           </Card>
@@ -324,8 +348,9 @@ export function CreateSet({ onBack }: CreateSetProps) {
                 className="w-full bg-blue-600 hover:bg-blue-700"
             >
               <Plus className="w-4 h-4 mr-2" />
-              {setName.trim() ? "Add Card" : "Name your set first"}
+              {draftEditIndex !== null ? "Save Card Changes" : setName.trim() ? "Add Card" : "Name your set first"}
             </Button>
+            {hasCardInput && <Button variant="outline" onClick={cancelCardEdit} className="w-full">Cancel Card Changes</Button>}
           </div>
         </Card>
 
@@ -350,13 +375,13 @@ export function CreateSet({ onBack }: CreateSetProps) {
                   
                   <div className="flex gap-1 flex-shrink-0 ml-2">
                     <Button 
-                      size="icon" variant="ghost" onClick={() => handleEditCard(index)}
+                      aria-label={"Edit draft card " + (index + 1)} size="icon" variant="ghost" onClick={() => handleEditCard(index)}
                       className="h-8 w-8 text-slate-400 hover:text-blue-600 hover:bg-blue-50"
                     >
                       <Pencil className="w-4 h-4" />
                     </Button>
                     <Button 
-                      size="icon" variant="ghost" onClick={() => handleDeleteCard(index)}
+                      aria-label={"Delete draft card " + (index + 1)} size="icon" variant="ghost" onClick={() => handleDeleteCard(index)}
                       className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
                     >
                       <Trash2 className="w-4 h-4" />
