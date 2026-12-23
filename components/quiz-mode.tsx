@@ -315,12 +315,12 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   // --- VIEW 1: DASHBOARD ---
   if (gameMode === "dashboard") {
     return (
-      <div className="min-h-screen p-6 relative z-10">
+      <div className="min-h-screen min-w-0 [overflow-wrap:anywhere] p-4 sm:p-6 relative z-10">
         
         {/* --- MODAL OVERLAY --- */}
         {isModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-            <Card className="w-full max-w-md p-6 bg-white shadow-2xl animate-in zoom-in-95">
+            <Card className="w-full min-w-0 max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6 bg-white shadow-2xl animate-in zoom-in-95">
               <h2 className="text-xl font-bold mb-4">{editingCardIndex !== null ? "Edit Card" : "Add New Card"}</h2>
               
               <div className="space-y-4">
@@ -336,7 +336,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                 {/* IMAGE UPLOADER */}
                 <div>
                   <label className="text-sm font-medium text-slate-500 mb-1 block">Image (Optional)</label>
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-4">
                     <Button 
                       type="button" variant="outline" size="sm" 
                       onClick={() => fileInputRef.current?.click()}
@@ -423,11 +423,11 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                 
                 return (
                   <div key={set.id} className="relative group">
-                    <Card className={`p-6 bg-white/95 backdrop-blur shadow-md transition-all border-l-4 border-l-purple-500 ${isOpen ? 'ring-2 ring-purple-400' : ''}`}>
+                    <Card className={`min-w-0 p-4 sm:p-6 bg-white/95 backdrop-blur shadow-md transition-all border-l-4 border-l-purple-500 ${isOpen ? 'ring-2 ring-purple-400' : ''}`}>
                       <div className="flex flex-col md:flex-row justify-between md:items-start gap-4">
                           
                           {/* LEFT: Info & Play */}
-                          <div className="flex-1">
+                          <div className="min-w-0 flex-1">
                              <h3 className="text-xl font-bold text-slate-800">{set.name}</h3>
                              <p className="text-sm text-slate-500 mb-4">{set.cards.length} cards</p>
                              
@@ -487,13 +487,13 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                         <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
                           {set.cards.map((card, index) => (
                             <div key={index} className="flex items-center justify-between p-2 bg-white border rounded shadow-sm">
-                              <div className="flex items-center gap-3 overflow-hidden">
+                              <div className="min-w-0 flex items-start gap-3">
                                 {card.image && (
                                    <div className="w-10 h-10 rounded bg-slate-100 flex-shrink-0 border">
                                       <img src={card.image} alt="thumb" className="w-full h-full object-cover rounded" />
                                    </div>
                                 )}
-                                <div className="text-sm mr-2 truncate">
+                                <div className="min-w-0 text-sm mr-2">
                                   <span className="font-bold text-blue-600">Q:</span> {card.question} <br/>
                                   <span className="font-bold text-green-600">A:</span> {card.answer}
                                 </div>
@@ -528,12 +528,12 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
     const percentage = Math.round((score / shuffledCards.length) * 100)
     
     return (
-      <div className="min-h-screen p-6 flex flex-col items-center justify-center">
+      <div className="min-h-screen min-w-0 [overflow-wrap:anywhere] p-4 sm:p-6 flex flex-col items-center justify-center">
         <div className="max-w-md w-full space-y-4">
           
           {study.error && <p role="alert" className="bg-white p-3 text-red-700">{study.error}</p>}
           {/* Main Result Card */}
-          <Card className="p-8 bg-white/95 backdrop-blur shadow-xl text-center border-t-4 border-t-purple-500">
+          <Card className="min-w-0 p-4 sm:p-8 bg-white/95 backdrop-blur shadow-xl text-center border-t-4 border-t-purple-500">
             <h2 className="text-3xl font-bold mb-4">{isReviewRound ? "Review Complete!" : "Set Complete!"}</h2>
             {isReviewRound && <p className="mb-3 text-sm text-slate-600">Review practice earns XP without changing your full-set personal best.</p>}
             <div className="text-6xl font-black text-purple-600 mb-2">{percentage}%</div>
@@ -562,7 +562,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                              <img src={card.image} alt="Review" className="w-full h-full object-cover rounded" />
                          </div>
                      )}
-                     <div>
+                     <div className="min-w-0 flex-1">
                          <p className="text-sm font-bold text-slate-700 mb-1">Q: {card.question}</p>
                          <p className="text-sm font-medium text-green-600">A: {card.answer}</p>
                      </div>
@@ -582,7 +582,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
     const currentCard = shuffledCards[currentIndex]
     
     return (
-      <div className="min-h-screen p-6 relative z-10">
+      <div className="min-h-screen min-w-0 [overflow-wrap:anywhere] p-4 sm:p-6 relative z-10">
         <div className="max-w-2xl mx-auto">
           
           {/* HEADER */}
@@ -591,7 +591,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
               <ArrowLeft className="w-4 h-4 mr-2" />
               Exit to Dashboard
             </Button>
-            <div className="flex justify-between items-end">
+            <div className="flex flex-wrap gap-3 justify-between items-end">
               <div>
                 <p className="text-sm text-slate-500 font-medium">Question {currentIndex + 1} of {shuffledCards.length}</p>
                 <p className="text-2xl font-bold text-slate-800">Score: {score}</p>
@@ -619,19 +619,19 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
 
           {study.error && <p role="alert" className="bg-white p-3 text-red-700">{study.error}</p>}
           {/* MAIN CARD */}
-          <Card className="p-8 bg-white/95 backdrop-blur shadow-xl mb-6 min-h-[300px] flex flex-col justify-center border-t-4 border-t-blue-500">
+          <Card className="min-w-0 p-4 sm:p-8 bg-white/95 backdrop-blur shadow-xl mb-6 min-h-[300px] flex flex-col justify-center border-t-4 border-t-blue-500">
             
             {/* --- IMAGE DISPLAY AREA (Only shows if image exists) --- */}
             {currentCard.image && (
                 <div className="mb-6 rounded-lg overflow-hidden border border-slate-200 max-h-64 flex justify-center bg-slate-50">
-                    <img src={currentCard.image} alt="Card visual" className="h-full object-contain" />
+                    <img src={currentCard.image} alt="Card visual" className="max-w-full max-h-64 object-contain" />
                 </div>
             )}
 
             {/* --- FLASHCARD MODE --- */}
             {gameMode === "flip" && (
                 <>
-                    <div className="flex justify-between items-center mb-4">
+                    <div className="flex flex-wrap gap-3 justify-between items-center mb-4">
                         <p className="text-sm text-slate-400 uppercase tracking-widest font-bold">Question</p>
                         
                         {/* VOICE TOGGLE BUTTON (QUESTION SIDE) */}
@@ -677,7 +677,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                                     </div>
                                 )}
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <Button onClick={handleFlipWrong} variant="outline" className="h-14 text-lg border-2 border-red-200 text-red-600 hover:bg-red-50">
                                     <X className="w-5 h-5 mr-2" /> Missed It
                                 </Button>

@@ -201,11 +201,11 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
   }
 
   return (
-    <div className="min-h-screen p-6 relative z-10">
+    <div className="min-h-screen min-w-0 [overflow-wrap:anywhere] p-4 sm:p-6 relative z-10">
       {/* --- ADDED: EDIT MODAL OVERLAY --- */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <Card className="w-full max-w-md p-6 bg-white shadow-2xl animate-in zoom-in-95">
+          <Card className="w-full min-w-0 max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6 bg-white shadow-2xl animate-in zoom-in-95">
             <h2 className="text-xl font-bold mb-4">
               {editingCardIndex !== null ? "Edit Card" : "Add New Card"}
             </h2>
@@ -222,7 +222,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
               <div>
                 <label className="text-sm font-medium text-slate-500 mb-1 block">Image (Optional)</label>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4">
                   <Button 
                     type="button" variant="outline" size="sm" 
                     onClick={() => modalFileInputRef.current?.click()}
@@ -281,7 +281,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
         </div>
 
         {/* INPUT FORM */}
-        <Card className="p-6 mb-6 bg-white/95 backdrop-blur shadow-lg">
+        <Card className="min-w-0 p-4 sm:p-6 mb-6 bg-white/95 backdrop-blur shadow-lg">
           <Input
             placeholder="Set Name (e.g., Spanish Vocab, Anatomy)"
             value={setName}
@@ -303,7 +303,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
             {/* IMAGE UPLOADER UI */}
             <div>
                 <label className="text-xs font-bold uppercase text-slate-400 mb-1 block">Image (Optional)</label>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4">
                     <Button 
                         type="button" variant="outline" size="sm" 
                         onClick={() => fileInputRef.current?.click()}
@@ -356,20 +356,20 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
         {/* DRAFT CARDS LIST */}
         {cards.length > 0 && (
-          <Card className="p-6 mb-6 bg-white/95 backdrop-blur shadow-lg">
+          <Card className="min-w-0 p-4 sm:p-6 mb-6 bg-white/95 backdrop-blur shadow-lg">
             <h3 className="font-bold text-lg mb-4">Cards in this set ({cards.length})</h3>
             <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2">
               {cards.map((card, index) => (
                 <div key={index} className="p-3 bg-slate-100 rounded-lg border border-slate-200 flex justify-between items-center group">
-                  <div className="flex items-center gap-3 overflow-hidden flex-1">
+                  <div className="min-w-0 flex items-start gap-3 flex-1">
                     {card.image && (
                         <div className="w-10 h-10 bg-white rounded border flex-shrink-0 overflow-hidden">
                             <img src={card.image} alt="Thumb" className="w-full h-full object-cover" />
                         </div>
                     )}
                     <div className="min-w-0">
-                        <p className="font-medium text-sm text-slate-500 truncate">Q: {card.question}</p>
-                        <p className="text-sm font-semibold text-slate-800 truncate">A: {card.answer}</p>
+                        <p className="font-medium text-sm text-slate-500">Q: {card.question}</p>
+                        <p className="text-sm font-semibold text-slate-800">A: {card.answer}</p>
                     </div>
                   </div>
                   
@@ -409,17 +409,17 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
                <h3 className="font-bold text-slate-700">Your Existing Sets</h3>
             </div>
             
-            <div className="grid gap-4 bg-white/50 p-6 rounded-b-xl rounded-tr-xl border border-white/50 backdrop-blur-sm">
+            <div className="grid min-w-0 gap-4 bg-white/50 p-3 sm:p-6 rounded-b-xl rounded-tr-xl border border-white/50 backdrop-blur-sm">
               {sets.map((set) => {
                 const isOpen = expandedSetId === set.id
                 return (
                   <Card key={set.id} className={`bg-white shadow-sm transition-all overflow-hidden cursor-pointer ${isOpen ? 'ring-2 ring-blue-400' : 'hover:shadow-md'}`} onClick={() => toggleSet(set.id)}>
-                    <div className="p-6 flex justify-between items-center">
-                      <div>
+                    <div className="p-4 sm:p-6 flex gap-3 justify-between items-center">
+                      <div className="min-w-0 flex-1">
                         <h3 className="text-xl font-bold text-slate-800">{set.name}</h3>
                         <p className="text-sm text-muted-foreground">{set.cards.length} cards</p>
                       </div>
-                      <div className="text-slate-400">
+                      <div className="shrink-0 text-slate-400">
                         {isOpen ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                       </div>
                     </div>
@@ -428,7 +428,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
                       <div className="bg-slate-50 border-t border-slate-100 p-4 animate-in slide-in-from-top-2">
                         
                         {/* --- ADDED: The Add Card Button Header --- */}
-                        <div className="flex justify-between items-center mb-3">
+                        <div className="flex flex-wrap gap-3 justify-between items-center mb-3">
                           <p className="text-xs font-bold text-slate-400 uppercase">Cards Preview</p>
                           <Button size="sm" variant="outline" onClick={(e) => openAddModal(e, set.id)} className="h-7 text-xs">
                             <Plus className="w-3 h-3 mr-1" /> Add Card
@@ -440,13 +440,13 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
                             <div key={i} className="text-sm p-2 bg-white border rounded shadow-sm flex items-center justify-between gap-3">
                               
                               {/* ADDED flex-1 HERE TO FIX SPACING */}
-                              <div className="flex items-center gap-3 overflow-hidden flex-1">
+                              <div className="min-w-0 flex items-start gap-3 flex-1">
                                 {c.image && (
                                   <div className="w-8 h-8 bg-slate-100 rounded border flex-shrink-0 overflow-hidden">
                                       <img src={c.image} alt="Thumb" className="w-full h-full object-cover" />
                                   </div>
                                 )}
-                                <div>
+                                <div className="min-w-0">
                                     <span className="font-bold text-blue-600">Q:</span> {c.question} <br/>
                                     <span className="font-bold text-green-600">A:</span> {c.answer}
                                 </div>

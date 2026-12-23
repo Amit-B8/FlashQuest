@@ -82,16 +82,16 @@ export function MemoryGame({ onBack }: MemoryGameProps) {
   }
 
   return (
-    <div className="min-h-screen p-6">
+    <div className="min-h-screen min-w-0 [overflow-wrap:anywhere] p-4 sm:p-6">
       <div className="max-w-2xl mx-auto">
         <Button variant="ghost" onClick={leaveGame} className="mb-6">
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Shop
         </Button>
 
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between sm:items-center mb-6">
           <h1 className="text-3xl font-bold">Memory Match</h1>
-          <div className="flex gap-4 items-center">
+          <div className="min-w-0 flex flex-wrap gap-4 items-center">
             <div className="text-center">
               <p className="text-sm text-black font-bold">Moves</p>
               <p className="text-2xl font-bold">{moves}</p>
@@ -115,12 +115,12 @@ export function MemoryGame({ onBack }: MemoryGameProps) {
           </Card>
         )}
 
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-4 gap-2 sm:gap-4">
           {cards.map((card, index) => (
             <Card
               key={card.id}
               onClick={() => handleCardClick(index)}
-              className={`aspect-square flex items-center justify-center text-4xl cursor-pointer transition-all ${
+              className={`aspect-square flex items-center justify-center text-2xl sm:text-4xl cursor-pointer transition-all ${
                 card.flipped || card.matched
                   ? "bg-white shadow-lg"
                   : "bg-gradient-to-br from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
