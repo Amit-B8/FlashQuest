@@ -67,3 +67,17 @@ test("a failed multi-key write restores the previous save", () => {
   assert.deepEqual(target.values, { a: "old-a", b: "old-b", other: "untouched" })
 })
 
+
+
+test("missed-card review and repeated review leave full-set bests unchanged", () => {
+  const full = recordSession(emptyProgress(), "set", 2, 5)
+  const review = recordSession(full, "set", 3, 3, true)
+  const replay = recordSession(review, "set", 3, 3, true)
+  assert.equal(full.best.set, 40)
+  assert.equal(review.best.set, 40)
+  assert.equal(replay.best.set, 40)
+  assert.equal(replay.sessions, 3)
+  assert.equal(replay.xp, 60)
+  assert.equal(recordSession(replay, "set", 4, 5).best.set, 80)
+  assert.deepEqual(recordSession(emptyProgress(), "new", 1, 1, true).best, {})
+})

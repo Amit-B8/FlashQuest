@@ -31,14 +31,14 @@ export function recordAnswer(progress: StudyProgress, correct: boolean, date = n
     lastStudyDay: dayKey(date), daily: { ...p.daily, answers: p.daily.answers + 1 },
   }
 }
-export function recordSession(progress: StudyProgress, setId: string, correct: number, total: number): StudyProgress {
+export function recordSession(progress: StudyProgress, setId: string, correct: number, total: number, review = false): StudyProgress {
   if (total <= 0) return progress
   const p = currentDay(progress)
   const accuracy = Math.round(correct / total * 100)
   return { ...p, sessions: p.sessions + 1, perfect: p.perfect + Number(correct === total),
     xp: p.xp + 20,
     daily: { ...p.daily, sessions: p.daily.sessions + 1 },
-    best: { ...p.best, [setId]: Math.max(p.best[setId] || 0, accuracy) },
+    best: review ? p.best : { ...p.best, [setId]: Math.max(p.best[setId] || 0, accuracy) },
   }
 }
 export const QUESTS = [

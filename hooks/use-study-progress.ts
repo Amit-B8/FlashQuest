@@ -61,7 +61,7 @@ export function useStudyProgress() {
   return {
     progress, error, claimQuest,
     answer: (correct: boolean) => update(p => recordAnswer(p, correct)),
-    finish: (id: string, correct: number, total: number) => update(p => recordSession(p, id, correct, total)),
+    finish: (id: string, correct: number, total: number, review = false) => update(p => recordSession(p, id, correct, total, review)),
   }
 }
 
