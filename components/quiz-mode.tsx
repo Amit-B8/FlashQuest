@@ -9,6 +9,7 @@ import {
   ChevronDown, ChevronUp, RotateCw, Keyboard, AlertCircle, Upload, 
   Mic, MicOff, Star 
 } from "lucide-react"
+import { cardSchema, validationMessage } from "@/lib/validation"
 import { useSets, FlashcardSet, Flashcard } from "@/hooks/use-sets"
 import { rememberStudy, type RecentStudy } from "@/lib/recent-study"
 import { useStudyProgress } from "@/hooks/use-study-progress"
@@ -22,7 +23,7 @@ type QuizModeProps = {
 
 export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps) {
   // 1. HOOKS
-  const { sets, toggleFavorite, removeSet, renameSet, addCardToSet, updateCard, deleteCard } = useSets()
+  const { sets, error: setsError, toggleFavorite, removeSet, renameSet, addCardToSet, updateCard, deleteCard } = useSets()
   const { coins, addCoins } = useCoins()
   const study = useStudyProgress()
   const resolved = useRef(new Map<number, boolean>())
@@ -114,31 +115,29 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   }
 
   const handleSaveCard = () => {
-    if (!formQuestion.trim() || !formAnswer.trim() || !editingSetId) return
-
-    const newCard: Flashcard = {
-      question: formQuestion.trim(),
-      answer: formAnswer.trim(),
-      image: formImage
-    }
-
-    if (editingCardIndex !== null) {
-      updateCard(editingSetId, editingCardIndex, newCard)
-    } else {
-      addCardToSet(editingSetId, newCard)
-    }
-    setIsModalOpen(false)
+    if (!editingSetId) return
+    try {
+      const newCard = cardSchema.parse({ question: formQuestion.trim(), answer: formAnswer.trim(), image: formImage })
+      if (editingCardIndex !== null) updateCard(editingSetId, editingCardIndex, newCard)
+      else addCardToSet(editingSetId, newCard)
+      setIsModalOpen(false)
+    } catch (error) { alert(validationMessage(error)) }
   }
+
 
   // --- MANAGEMENT HANDLERS ---
   const handleEditSet = (e: React.MouseEvent, id: string, currentName: string) => {
     e.stopPropagation()
     const newName = prompt("Enter a new name for this set:", currentName)
-    if (newName && newName.trim().length > 0) renameSet(id, newName.trim())
+    if (newName !== null) {
+      try { renameSet(id, newName.trim()) } catch (error) { alert(validationMessage(error)) }
+    }
   }
 
   const handleDeleteCard = (setId: string, index: number) => {
-    if (confirm("Delete this card permanently?")) deleteCard(setId, index)
+    if (confirm("Delete this card permanently?")) {
+      try { deleteCard(setId, index) } catch (error) { alert(validationMessage(error)) }
+    }
   }
 
   const toggleExpand = (e: React.MouseEvent, id: string) => {
@@ -406,6 +405,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
             </div>
           )}
 
+          {setsError && <p role="alert" className="mb-4 rounded bg-white p-3 text-red-700">{setsError}</p>}
           {favoriteError && <p role="alert" className="mb-4 rounded-lg bg-white p-3 text-red-700">{favoriteError}</p>}
           <div className="grid gap-4">
             {sets.length === 0 ? (

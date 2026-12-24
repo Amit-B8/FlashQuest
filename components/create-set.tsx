@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { 
   ArrowLeft, Plus, Save, Pencil, Trash2, ChevronDown, ChevronUp, Upload, X 
 } from "lucide-react"
+import { cardSchema, setsSchema, validationMessage } from "@/lib/validation"
 import { useSets, Flashcard } from "@/hooks/use-sets" // This imports the type we just fixed
 
 type CreateSetProps = {
@@ -16,7 +17,7 @@ type CreateSetProps = {
 }
 
 export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
-  const { addSet, sets, updateCard, deleteCard, addCardToSet } = useSets()
+  const { addSet, sets, error: setsError, updateCard, deleteCard, addCardToSet } = useSets()
   
   // Form State
   const [setName, setSetName] = useState("")
@@ -94,26 +95,19 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
   }
 
   const handleSaveModalCard = () => {
-    if (!formQuestion.trim() || !formAnswer.trim() || !editingSetId) return
-
-    const newCard: Flashcard = {
-      question: formQuestion.trim(),
-      answer: formAnswer.trim(),
-      image: formImage
-    }
-
-    if (editingCardIndex !== null) {
-      updateCard(editingSetId, editingCardIndex, newCard) // Editing
-    } else {
-      addCardToSet(editingSetId, newCard) // Adding new
-    }
-    setIsModalOpen(false)
+    if (!editingSetId) return
+    try {
+      const newCard = cardSchema.parse({ question: formQuestion.trim(), answer: formAnswer.trim(), image: formImage })
+      if (editingCardIndex !== null) updateCard(editingSetId, editingCardIndex, newCard)
+      else addCardToSet(editingSetId, newCard)
+      setIsModalOpen(false)
+    } catch (error) { alert(validationMessage(error)) }
   }
 
   const handleDeleteExistingCard = (e: React.MouseEvent, setId: string, index: number) => {
     e.stopPropagation()
     if (confirm("Delete this card permanently?")) {
-      deleteCard(setId, index)
+      try { deleteCard(setId, index) } catch (error) { alert(validationMessage(error)) }
     }
   }
 
@@ -134,17 +128,15 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
   }
 
   const handleAddCard = () => {
-    if (!setName.trim()) {
-      alert("Please enter a Set Name before adding cards!")
-      return
-    }
-
-    if (currentQuestion.trim() && currentAnswer.trim()) {
-      const card = { question: currentQuestion, answer: currentAnswer, image: currentImage }
-      setCards(previous => draftEditIndex === null ? [...previous, card] :
-        previous.map((original, index) => index === draftEditIndex ? card : original))
+    try {
+      const card = cardSchema.parse({
+        id: draftEditIndex === null ? crypto.randomUUID() : cards[draftEditIndex].id,
+        question: currentQuestion, answer: currentAnswer, image: currentImage,
+      })
+      const next = draftEditIndex === null ? [...cards, card] : cards.map((original, index) => index === draftEditIndex ? card : original)
+      setCards(setsSchema.parse([{ id: "draft", name: setName, cards: next }])[0].cards)
       clearCardInput()
-    }
+    } catch (error) { alert(validationMessage(error)) }
   }
 
   const handleEditCard = (index: number) => {
@@ -180,14 +172,14 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
       try {
         addSet({
-          id: Date.now().toString(),
+          id: crypto.randomUUID(),
           name: formattedName,
           cards,
         })
         onDirtyChange?.(false)
         onBack()
-      } catch {
-        alert("Your set could not save. Your draft is still here; check browser storage and try again.")
+      } catch (error) {
+        alert(validationMessage(error))
       }
     }
   }
@@ -202,6 +194,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
   return (
     <div className="min-h-screen min-w-0 [overflow-wrap:anywhere] p-4 sm:p-6 relative z-10">
+      {setsError && <p role="alert" className="mb-4 rounded bg-white p-3 text-red-700">{setsError}</p>}
       {/* --- ADDED: EDIT MODAL OVERLAY --- */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">

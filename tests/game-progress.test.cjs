@@ -81,3 +81,30 @@ test("missed-card review and repeated review leave full-set bests unchanged", ()
   assert.equal(recordSession(replay, "set", 4, 5).best.set, 80)
   assert.deepEqual(recordSession(emptyProgress(), "new", 1, 1, true).best, {})
 })
+const { setsSchema } = require("../lib/validation.ts")
+test("legacy cards gain IDs; explicit IDs survive and duplicates are rejected", () => {
+  const parsed = setsSchema.parse([{ id: "set", name: "Set", cards: [{ question: "Q", answer: "A" }, { id: "existing", question: "Q2", answer: "A2" }] }])
+  assert.ok(parsed[0].cards[0].id)
+  assert.equal(parsed[0].cards[1].id, "existing")
+  assert.deepEqual(setsSchema.parse(parsed), parsed)
+  assert.throws(() => setsSchema.parse([parsed[0], parsed[0]]), /Duplicate set/)
+  assert.throws(() => setsSchema.parse([{ ...parsed[0], cards: [parsed[0].cards[1], parsed[0].cards[1]] }]), /Duplicate card/)
+  assert.throws(() => setsSchema.parse([{ ...parsed[0], name: "  " }]), /blank/)
+  assert.throws(() => setsSchema.parse([{ ...parsed[0], cards: [{ question: " ", answer: "A" }] }]), /blank/)
+})
+test("backup catalog and equipped ownership checks reject invalid saves without writing", () => {
+  for (const [key, value] of [
+    ["flashquest-avatar-current", "robot"], ["flashquest-active-bg", "unknown"],
+    ["flashquest-avatars-owned", '["default","unknown"]'],
+    ["flashquest-owned-bgs", '["default","default"]'],
+    ["flashquest-shop", '["unknown-game"]'],
+    ["flashquest-pets", '[{"id":"unknown","deathTime":1}]'],
+    ["flashquest-pets", '[{"id":"dog","deathTime":1},{"id":"dog","deathTime":1}]'],
+  ]) {
+    const storage = new MemoryStorage({ "flashquest-coins": "99" })
+    const backup = createBackup(storage)
+    backup.data[key] = value
+    assert.throws(() => restoreBackup(backup, storage))
+    assert.deepEqual(storage.values, { "flashquest-coins": "99" })
+  }
+})
