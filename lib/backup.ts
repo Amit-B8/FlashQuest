@@ -1,3 +1,4 @@
+import { MAX_BACKUP_BYTES, MAX_SAVE_CHARACTERS, decodeImage } from "./image-validation"
 import { z } from "zod"
 import { progressSchema } from "./study-progress"
 import { setsSchema, validationMessage } from "./validation"
@@ -30,6 +31,7 @@ export function createBackup(storage: Storage = localStorage): Backup {
     data: Object.fromEntries(SAVE_KEYS.map(key => [key, storage.getItem(key)])) }
 }
 function validateBackup(raw: string): Backup {
+  if (raw.length > MAX_BACKUP_BYTES) throw new Error("Choose a backup smaller than 8 MB.")
   const backup = backupSchema.parse(JSON.parse(raw))
   if (Object.keys(backup.data).length !== SAVE_KEYS.length || SAVE_KEYS.some(key => !(key in backup.data))) {
     throw new Error("This backup is missing save data or uses an unsupported format.")
@@ -57,6 +59,9 @@ function validateBackup(raw: string): Backup {
   const pets = JSON.parse(backup.data["flashquest-pets"] || "[]") as { id: string }[]
   checkCatalog(pets.map(pet => pet.id), PETS, "pet")
   if (new Set(pets.map(pet => pet.id)).size !== pets.length) throw new Error("Duplicate pets are not allowed.")
+  if (Object.values(backup.data).reduce((sum, value) => sum + (value?.length || 0), 0) > MAX_SAVE_CHARACTERS) {
+    throw new Error("This backup contains too much data for device storage. Reduce text or images before importing.")
+  }
   return backup
 }
 export function parseBackup(raw: string): Backup {
@@ -64,6 +69,17 @@ export function parseBackup(raw: string): Backup {
   catch (error) {
     if (error instanceof SyntaxError) throw new Error("This file is not valid backup JSON. Nothing was changed.")
     throw new Error(validationMessage(error))
+  }
+}
+// Decode sequentially to avoid allocating many images at once during import.
+export async function checkBackupImages(backup: Backup): Promise<void> {
+  const sets = setsSchema.parse(JSON.parse(backup.data["flashquest-sets"] || "[]"))
+  const checked = new Set<string>()
+  for (const set of sets) for (const card of set.cards) {
+    if (card.image && !checked.has(card.image)) {
+      await decodeImage(card.image)
+      checked.add(card.image)
+    }
   }
 }
 export function restoreBackup(backup: Backup, storage: Storage = localStorage) {

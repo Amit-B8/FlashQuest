@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { 
   ArrowLeft, Plus, Save, Pencil, Trash2, ChevronDown, ChevronUp, Upload, X 
 } from "lucide-react"
+import { IMAGE_ACCEPT } from "@/lib/image-validation"
+import { useImageUpload } from "@/hooks/use-image-upload"
 import { cardSchema, setsSchema, validationMessage } from "@/lib/validation"
 import { useSets, Flashcard } from "@/hooks/use-sets" // This imports the type we just fixed
 
@@ -41,26 +43,30 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
   const [formQuestion, setFormQuestion] = useState("")
   const [formAnswer, setFormAnswer] = useState("")
   const [formImage, setFormImage] = useState<string | undefined>(undefined)
+  const modalUpload = useImageUpload(setFormImage)
+  const draftUpload = useImageUpload(setCurrentImage)
 
   const modalOriginal = useRef("")
-  const modalDirty = isModalOpen && JSON.stringify([formQuestion, formAnswer, formImage]) !== modalOriginal.current
-  const hasCardInput = !!(currentQuestion || currentAnswer || currentImage || draftEditIndex !== null)
+  const modalDirty = isModalOpen && (modalUpload.busy || JSON.stringify([formQuestion, formAnswer, formImage]) !== modalOriginal.current)
+  const hasCardInput = draftUpload.busy || !!(currentQuestion || currentAnswer || currentImage || draftEditIndex !== null)
   const dirty = !!(setName || cards.length || hasCardInput || modalDirty)
   useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
   const clearCardInput = () => {
+    draftUpload.cancel()
     setCurrentQuestion(""); setCurrentAnswer(""); setCurrentImage(undefined); setDraftEditIndex(null)
   }
   const cancelCardEdit = () => {
     if (!hasCardInput || confirm("Discard the unsaved changes to this card?")) clearCardInput()
   }
   const closeModal = () => {
-    if (!modalDirty || confirm("Discard the unsaved changes to this card?")) setIsModalOpen(false)
+    if (!modalDirty || confirm("Discard the unsaved changes to this card?")) { modalUpload.cancel(); setIsModalOpen(false) }
   }
 
   // --- ADDED: MODAL & EXISTING CARD HANDLERS ---
   const openEditModal = (e: React.MouseEvent, setId: string, index: number, card: Flashcard) => {
     e.stopPropagation() // Prevents the set from collapsing when you click edit
+    modalUpload.cancel()
     setEditingSetId(setId)
     setEditingCardIndex(index)
     modalOriginal.current = JSON.stringify([card.question, card.answer, card.image])
@@ -72,6 +78,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
   const openAddModal = (e: React.MouseEvent, setId: string) => {
     e.stopPropagation()
+    modalUpload.cancel()
     setEditingSetId(setId)
     setEditingCardIndex(null) // null means we are adding
     modalOriginal.current = JSON.stringify(["", "", undefined])
@@ -81,21 +88,10 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
     setIsModalOpen(true)
   }
 
-  const handleModalImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      if (file.size > 500000) { 
-        alert("Image is too large! Please use an image under 500KB.")
-        return
-      }
-      const reader = new FileReader()
-      reader.onloadend = () => setFormImage(reader.result as string)
-      reader.readAsDataURL(file)
-    }
-  }
+  const handleModalImageUpload = modalUpload.select
 
   const handleSaveModalCard = () => {
-    if (!editingSetId) return
+    if (!editingSetId || modalUpload.busy) return
     try {
       const newCard = cardSchema.parse({ question: formQuestion.trim(), answer: formAnswer.trim(), image: formImage })
       if (editingCardIndex !== null) updateCard(editingSetId, editingCardIndex, newCard)
@@ -112,22 +108,10 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
   }
 
   // --- IMAGE HANDLING LOGIC ---
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      if (file.size > 500000) { // 500KB limit
-        alert("Image is too large! Please use an image under 500KB.")
-        return
-      }
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setCurrentImage(reader.result as string)
-      }
-      reader.readAsDataURL(file)
-    }
-  }
+  const handleImageUpload = draftUpload.select
 
   const handleAddCard = () => {
+    if (draftUpload.busy) return
     try {
       const card = cardSchema.parse({
         id: draftEditIndex === null ? crypto.randomUUID() : cards[draftEditIndex].id,
@@ -141,6 +125,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
   const handleEditCard = (index: number) => {
     if (hasCardInput && !confirm("Discard your current card edits and edit this card instead?")) return
+    draftUpload.cancel()
     const cardToEdit = cards[index]
     setDraftEditIndex(index)
     setCurrentQuestion(cardToEdit.question)
@@ -195,6 +180,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
   return (
     <div className="min-h-screen min-w-0 [overflow-wrap:anywhere] p-4 sm:p-6 relative z-10">
       {setsError && <p role="alert" className="mb-4 rounded bg-white p-3 text-red-700">{setsError}</p>}
+      {draftUpload.busy && <p role="status" className="rounded bg-white p-3">Checking image...</p>}
       {/* --- ADDED: EDIT MODAL OVERLAY --- */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -215,6 +201,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
               <div>
                 <label className="text-sm font-medium text-slate-500 mb-1 block">Image (Optional)</label>
+                <p className="mb-2 text-xs text-slate-600">PNG, JPEG, WebP or GIF; up to 500 KB and 2048 x 2048 pixels.</p>
                 <div className="flex flex-wrap items-center gap-4">
                   <Button 
                     type="button" variant="outline" size="sm" 
@@ -226,14 +213,14 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
                   
                   <input 
                     type="file" ref={modalFileInputRef} className="hidden" 
-                    accept="image/*" onChange={handleModalImageUpload} 
+                    accept={IMAGE_ACCEPT} onChange={handleModalImageUpload}
                   />
 
                   {formImage && (
                     <div className="relative w-12 h-12 rounded border overflow-hidden group">
                       <img src={formImage} alt="Preview" className="w-full h-full object-cover" />
                       <button 
-                        onClick={() => setFormImage(undefined)}
+                        onClick={() => { modalUpload.cancel(); setFormImage(undefined) }}
                         className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         <X className="w-4 h-4 text-white" />
@@ -255,7 +242,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
             <div className="flex justify-end gap-2 mt-6">
               <Button variant="ghost" onClick={closeModal}>Cancel</Button>
-              <Button onClick={handleSaveModalCard} disabled={!formQuestion || !formAnswer}>Save Card</Button>
+              <Button onClick={handleSaveModalCard} disabled={modalUpload.busy || !formQuestion || !formAnswer}>{modalUpload.busy ? "Checking image..." : "Save Card"}</Button>
             </div>
           </Card>
         </div>
@@ -296,6 +283,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
             {/* IMAGE UPLOADER UI */}
             <div>
                 <label className="text-xs font-bold uppercase text-slate-400 mb-1 block">Image (Optional)</label>
+                <p className="mb-2 text-xs text-slate-600">PNG, JPEG, WebP or GIF; up to 500 KB and 2048 x 2048 pixels.</p>
                 <div className="flex flex-wrap items-center gap-4">
                     <Button 
                         type="button" variant="outline" size="sm" 
@@ -308,14 +296,14 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
                     
                     <input 
                         type="file" ref={fileInputRef} className="hidden" 
-                        accept="image/*" onChange={handleImageUpload} 
+                        accept={IMAGE_ACCEPT} onChange={handleImageUpload}
                     />
 
                     {currentImage && (
                        <div className="relative w-12 h-12 rounded border overflow-hidden group">
                           <img src={currentImage} alt="Preview" className="w-full h-full object-cover" />
                           <button 
-                             onClick={() => setCurrentImage(undefined)}
+                             onClick={() => { draftUpload.cancel(); setCurrentImage(undefined) }}
                              className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                           >
                              <X className="w-4 h-4 text-white" />
@@ -337,7 +325,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
             <Button 
                 onClick={handleAddCard} 
-                disabled={!currentQuestion || !currentAnswer || !setName.trim()} 
+                disabled={draftUpload.busy || !currentQuestion || !currentAnswer || !setName.trim()}
                 className="w-full bg-blue-600 hover:bg-blue-700"
             >
               <Plus className="w-4 h-4 mr-2" />
@@ -388,7 +376,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
         <Button
           onClick={handleSaveSet}
-          disabled={!setName.trim() || cards.length === 0}
+          disabled={draftUpload.busy || !setName.trim() || cards.length === 0}
           className="w-full h-14 text-lg bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white shadow-xl mb-12"
         >
           <Save className="w-5 h-5 mr-2" />

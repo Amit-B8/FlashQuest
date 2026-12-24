@@ -108,3 +108,33 @@ test("backup catalog and equipped ownership checks reject invalid saves without 
     assert.deepEqual(storage.values, { "flashquest-coins": "99" })
   }
 })
+const { inspectImage, MAX_IMAGE_BYTES } = require("../lib/image-validation.ts")
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSAAAAABJRU5ErkJggg==", "base64")
+const imageURL = (buffer, mime = "image/png") => `data:${mime};base64,${buffer.toString("base64")}`
+test("image checks reject remote/SVG, MIME spoofing, oversized and excessive-dimension images", () => {
+  assert.equal(inspectImage(imageURL(png)).width, 1)
+  assert.throws(() => inspectImage("https://example.com/image.png"), /remote/)
+  assert.throws(() => inspectImage(imageURL(Buffer.from('<svg/>'), "image/svg+xml")), /SVG/)
+  assert.throws(() => inspectImage(imageURL(Buffer.from('<svg/>'))), /valid image/)
+  assert.throws(() => inspectImage(imageURL(png, "image/jpeg")), /valid image/)
+  assert.throws(() => inspectImage("data:image/png;base64,!!!!"), /supported/)
+  assert.throws(() => inspectImage(imageURL(Buffer.alloc(MAX_IMAGE_BYTES + 1))), /500 KB/)
+  const large = Buffer.from(png); large.writeUInt32BE(2049, 16)
+  assert.throws(() => inspectImage(imageURL(large)), /2048/)
+})
+test("aggregate image and text limits protect sets and backups before writes", () => {
+  const padded = Buffer.alloc(400000); png.copy(padded)
+  const card = { question: "Q", answer: "A", image: imageURL(padded) }
+  assert.throws(() => setsSchema.parse([{ id: "s", name: "Set", cards: [card, card, card] }]), /1 MB/)
+  const sets = [{ id: "s", name: "Set", cards: [card, card] }, { id: "s2", name: "Set2", cards: [card, card] }]
+  assert.throws(() => setsSchema.parse(sets), /1.5 MB/)
+  const target = new MemoryStorage({ "flashquest-coins": "17" })
+  const backup = createBackup(target)
+  backup.data["flashquest-sets"] = JSON.stringify([{ id: "s", name: "Set", cards: [{ question: "Q", answer: "A", image: "https://example.com/test.png" }] }])
+  assert.throws(() => restoreBackup(backup, target), /remote/)
+  assert.deepEqual(target.values, { "flashquest-coins": "17" })
+  const textCard = { question: "Q".repeat(20000), answer: "A".repeat(20000) }
+  backup.data["flashquest-sets"] = JSON.stringify([{ id: "s", name: "Set", cards: Array(51).fill(textCard) }])
+  assert.throws(() => restoreBackup(backup, target), /too large/)
+  assert.deepEqual(target.values, { "flashquest-coins": "17" })
+})

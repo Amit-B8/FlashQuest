@@ -37,7 +37,7 @@ try {
   }), { audio: true, camera: false, geolocation: false })
 
   await page.getByRole('button', { name: /Create Set/ }).click()
-  await page.locator('input[type="file"][accept="image/*"]').first().setInputFiles({
+  await page.locator('input[type="file"][accept^="image/png"]').first().setInputFiles({
     name: 'test.png', mimeType: 'image/png',
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSAAAAABJRU5ErkJggg==', 'base64'),
   })
