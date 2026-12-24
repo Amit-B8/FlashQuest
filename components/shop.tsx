@@ -57,11 +57,11 @@ export function Shop({ onBack, onPlayGame }: ShopProps) {
   }
 
   return (
-    <div className="min-h-screen relative pb-20">
+    <div className="min-h-screen min-w-0 [overflow-wrap:anywhere] relative pb-20">
       
       {/* FIXED HEADER */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b shadow-sm p-4">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
+      <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b shadow-sm p-4">
+        <div className="max-w-3xl mx-auto flex flex-wrap gap-3 items-center justify-between">
           <Button variant="ghost" onClick={onBack} size="sm">
             <ArrowLeft className="w-4 h-4 mr-2" /> Back
           </Button>
@@ -74,7 +74,7 @@ export function Shop({ onBack, onPlayGame }: ShopProps) {
       </div>
 
       {/* MAIN CONTENT */}
-      <div className="max-w-3xl mx-auto px-6 pt-28">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-8">
         <h1 className="text-4xl font-bold mb-8 text-center bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">
           Item Shop
         </h1>
@@ -90,10 +90,10 @@ export function Shop({ onBack, onPlayGame }: ShopProps) {
               const isUnlocked = unlockedGames.includes(game.id)
               return (
                 <Card key={game.id} className="p-6 bg-white/90 shadow-lg backdrop-blur">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="text-4xl">{game.icon}</div>
-                      <div>
+                  <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 flex items-center gap-4">
+                      <div className="shrink-0 text-4xl">{game.icon}</div>
+                      <div className="min-w-0">
                         <h3 className="text-xl font-bold">{game.name}</h3>
                         <p className="text-muted-foreground">{game.description}</p>
                       </div>
@@ -120,7 +120,7 @@ export function Shop({ onBack, onPlayGame }: ShopProps) {
             <Leaf className="w-6 h-6 text-green-600" />
             <h2 className="text-2xl font-bold text-gray-800">Pets & Plants</h2>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 md:grid-cols-3 gap-4">
             {PETS.map((pet) => {
               const isOwned = ownedPets.some(p => p.id === pet.id)
               return (
@@ -153,7 +153,7 @@ export function Shop({ onBack, onPlayGame }: ShopProps) {
             <User className="w-6 h-6 text-blue-600" />
             <h2 className="text-2xl font-bold text-gray-800">Avatars</h2>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 md:grid-cols-3 gap-4">
             {AVATARS.map((avatar) => {
               const isOwned = ownedAvatars.includes(avatar.id)
               const isActive = currentAvatar === avatar.id
@@ -202,7 +202,7 @@ export function Shop({ onBack, onPlayGame }: ShopProps) {
             <Palette className="w-6 h-6 text-orange-600" />
             <h2 className="text-2xl font-bold text-gray-800">Backgrounds</h2>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 md:grid-cols-3 gap-4">
             {BACKGROUNDS.map((bg) => {
               const isOwned = ownedBackgrounds.includes(bg.id)
               const isActive = activeBackground === bg.id
