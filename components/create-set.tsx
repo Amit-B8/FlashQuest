@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -37,6 +38,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
   // --- ADDED: MODAL STATE FOR EDITING ---
   const modalFileInputRef = useRef<HTMLInputElement>(null)
+  const modalTrigger = useRef<HTMLElement | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingCardIndex, setEditingCardIndex] = useState<number | null>(null)
   const [editingSetId, setEditingSetId] = useState<string | null>(null)
@@ -65,6 +67,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
   // --- ADDED: MODAL & EXISTING CARD HANDLERS ---
   const openEditModal = (e: React.MouseEvent, setId: string, index: number, card: Flashcard) => {
+    modalTrigger.current = e.currentTarget as HTMLElement
     e.stopPropagation() // Prevents the set from collapsing when you click edit
     modalUpload.cancel()
     setEditingSetId(setId)
@@ -77,6 +80,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
   }
 
   const openAddModal = (e: React.MouseEvent, setId: string) => {
+    modalTrigger.current = e.currentTarget as HTMLElement
     e.stopPropagation()
     modalUpload.cancel()
     setEditingSetId(setId)
@@ -182,25 +186,27 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
       {setsError && <p role="alert" className="mb-4 rounded bg-white p-3 text-red-700">{setsError}</p>}
       {draftUpload.busy && <p role="status" className="rounded bg-white p-3">Checking image...</p>}
       {/* --- ADDED: EDIT MODAL OVERLAY --- */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <Card className="w-full min-w-0 max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6 bg-white shadow-2xl animate-in zoom-in-95">
-            <h2 className="text-xl font-bold mb-4">
+      <Dialog open={isModalOpen} onOpenChange={(open) => { if (!open) closeModal() }}>
+        <DialogContent className="min-w-0 sm:max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6 bg-white [overflow-wrap:anywhere]"
+            onPointerDownOutside={(event) => { event.preventDefault(); event.detail.originalEvent.preventDefault(); closeModal() }}
+            onCloseAutoFocus={(event) => { event.preventDefault(); modalTrigger.current?.focus() }}>
+            <DialogDescription className="sr-only">Edit the question, optional image, and answer, then save your card.</DialogDescription>
+            <DialogTitle className="text-xl font-bold pr-6">
               {editingCardIndex !== null ? "Edit Card" : "Add New Card"}
-            </h2>
+            </DialogTitle>
             
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-slate-500 mb-1 block">Question</label>
+                <label htmlFor="create-modal-question" className="text-sm font-medium text-slate-500 mb-1 block">Question</label>
                 <Textarea 
-                  value={formQuestion} 
+                  id="create-modal-question" value={formQuestion}
                   onChange={(e) => setFormQuestion(e.target.value)} 
                   className="min-h-[80px]"
                 />
               </div>
 
               <div>
-                <label className="text-sm font-medium text-slate-500 mb-1 block">Image (Optional)</label>
+                <label htmlFor="create-modal-image" className="text-sm font-medium text-slate-500 mb-1 block">Image (Optional)</label>
                 <p className="mb-2 text-xs text-slate-600">PNG, JPEG, WebP or GIF; up to 500 KB and 2048 x 2048 pixels.</p>
                 <div className="flex flex-wrap items-center gap-4">
                   <Button 
@@ -212,16 +218,16 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
                   </Button>
                   
                   <input 
-                    type="file" ref={modalFileInputRef} className="hidden" 
+                    id="create-modal-image" type="file" ref={modalFileInputRef} className="hidden"
                     accept={IMAGE_ACCEPT} onChange={handleModalImageUpload}
                   />
 
                   {formImage && (
                     <div className="relative w-12 h-12 rounded border overflow-hidden group">
                       <img src={formImage} alt="Preview" className="w-full h-full object-cover" />
-                      <button 
+                      <button type="button" aria-label="Remove image"
                         onClick={() => { modalUpload.cancel(); setFormImage(undefined) }}
-                        className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 transition-opacity"
                       >
                         <X className="w-4 h-4 text-white" />
                       </button>
@@ -231,9 +237,9 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-slate-500 mb-1 block">Answer</label>
+                <label htmlFor="create-modal-answer" className="text-sm font-medium text-slate-500 mb-1 block">Answer</label>
                 <Textarea 
-                  value={formAnswer} 
+                  id="create-modal-answer" value={formAnswer}
                   onChange={(e) => setFormAnswer(e.target.value)} 
                   className="min-h-[80px]"
                 />
@@ -244,9 +250,8 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
               <Button variant="ghost" onClick={closeModal}>Cancel</Button>
               <Button onClick={handleSaveModalCard} disabled={modalUpload.busy || !formQuestion || !formAnswer}>{modalUpload.busy ? "Checking image..." : "Save Card"}</Button>
             </div>
-          </Card>
-        </div>
-      )}
+          </DialogContent>
+      </Dialog>
       <div className="max-w-3xl mx-auto">
         
         {/* Header */}
@@ -262,7 +267,8 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
         {/* INPUT FORM */}
         <Card className="min-w-0 p-4 sm:p-6 mb-6 bg-white/95 backdrop-blur shadow-lg">
-          <Input
+          <label htmlFor="draft-set-name" className="mb-1 block text-sm font-medium">Set name</label>
+          <Input id="draft-set-name"
             placeholder="Set Name (e.g., Spanish Vocab, Anatomy)"
             value={setName}
             onChange={(e) => setSetName(e.target.value)}
@@ -271,10 +277,10 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
           <div className="space-y-4">
             <div>
-                <label className="text-xs font-bold uppercase text-slate-400 mb-1 block">Question</label>
+                <label htmlFor="draft-question" className="text-xs font-bold uppercase text-slate-400 mb-1 block">Question</label>
                 <Textarea
                     placeholder="Enter question text..."
-                    value={currentQuestion}
+                    id="draft-question" value={currentQuestion}
                     onChange={(e) => setCurrentQuestion(e.target.value)}
                     className="min-h-[80px]"
                 />
@@ -282,7 +288,7 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
 
             {/* IMAGE UPLOADER UI */}
             <div>
-                <label className="text-xs font-bold uppercase text-slate-400 mb-1 block">Image (Optional)</label>
+                <label htmlFor="draft-image" className="text-xs font-bold uppercase text-slate-400 mb-1 block">Image (Optional)</label>
                 <p className="mb-2 text-xs text-slate-600">PNG, JPEG, WebP or GIF; up to 500 KB and 2048 x 2048 pixels.</p>
                 <div className="flex flex-wrap items-center gap-4">
                     <Button 
@@ -295,16 +301,16 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
                     </Button>
                     
                     <input 
-                        type="file" ref={fileInputRef} className="hidden" 
+                        id="draft-image" type="file" ref={fileInputRef} className="hidden"
                         accept={IMAGE_ACCEPT} onChange={handleImageUpload}
                     />
 
                     {currentImage && (
                        <div className="relative w-12 h-12 rounded border overflow-hidden group">
                           <img src={currentImage} alt="Preview" className="w-full h-full object-cover" />
-                          <button 
+                          <button type="button" aria-label="Remove image"
                              onClick={() => { draftUpload.cancel(); setCurrentImage(undefined) }}
-                             className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                             className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 transition-opacity"
                           >
                              <X className="w-4 h-4 text-white" />
                           </button>
@@ -314,10 +320,10 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
             </div>
 
             <div>
-                <label className="text-xs font-bold uppercase text-slate-400 mb-1 block">Answer</label>
+                <label htmlFor="draft-answer" className="text-xs font-bold uppercase text-slate-400 mb-1 block">Answer</label>
                 <Textarea
                     placeholder="Enter answer text..."
-                    value={currentAnswer}
+                    id="draft-answer" value={currentAnswer}
                     onChange={(e) => setCurrentAnswer(e.target.value)}
                     className="min-h-[80px]"
                 />
@@ -394,19 +400,21 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
               {sets.map((set) => {
                 const isOpen = expandedSetId === set.id
                 return (
-                  <Card key={set.id} className={`bg-white shadow-sm transition-all overflow-hidden cursor-pointer ${isOpen ? 'ring-2 ring-blue-400' : 'hover:shadow-md'}`} onClick={() => toggleSet(set.id)}>
-                    <div className="p-4 sm:p-6 flex gap-3 justify-between items-center">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-xl font-bold text-slate-800">{set.name}</h3>
-                        <p className="text-sm text-muted-foreground">{set.cards.length} cards</p>
-                      </div>
-                      <div className="shrink-0 text-slate-400">
+                  <Card key={set.id} className={`bg-white shadow-sm transition-all overflow-hidden ${isOpen ? 'ring-2 ring-blue-400' : 'hover:shadow-md'}`}>
+                    <button type="button" aria-expanded={isOpen} aria-controls={"set-cards-" + encodeURIComponent(set.id)}
+                      aria-label={(isOpen ? "Collapse " : "Expand ") + set.name} onClick={() => toggleSet(set.id)}
+                      className="w-full text-left p-4 sm:p-6 flex gap-3 justify-between items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xl font-bold text-slate-800">{set.name}</span>
+                        <span className="block text-sm text-muted-foreground">{set.cards.length} cards</span>
+                      </span>
+                      <span aria-hidden="true" className="shrink-0 text-slate-400">
                         {isOpen ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-                      </div>
-                    </div>
+                      </span>
+                    </button>
 
                     {isOpen && (
-                      <div className="bg-slate-50 border-t border-slate-100 p-4 animate-in slide-in-from-top-2">
+                      <div id={"set-cards-" + encodeURIComponent(set.id)} className="bg-slate-50 border-t border-slate-100 p-4 animate-in slide-in-from-top-2">
                         
                         {/* --- ADDED: The Add Card Button Header --- */}
                         <div className="flex flex-wrap gap-3 justify-between items-center mb-3">
@@ -436,13 +444,13 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
                               <div className="flex gap-1 flex-shrink-0">
                                 <Button 
                                   size="icon" variant="ghost" className="h-6 w-6" 
-                                  onClick={(e) => openEditModal(e, set.id, i, c)}
+                                  aria-label={"Edit card " + (i + 1) + " in " + set.name} onClick={(e) => openEditModal(e, set.id, i, c)}
                                 >
                                   <Pencil className="w-3 h-3 text-slate-400 hover:text-blue-600" />
                                 </Button>
                                 <Button 
                                   size="icon" variant="ghost" className="h-6 w-6" 
-                                  onClick={(e) => handleDeleteExistingCard(e, set.id, i)}
+                                  aria-label={"Delete card " + (i + 1) + " in " + set.name} onClick={(e) => handleDeleteExistingCard(e, set.id, i)}
                                 >
                                   <Trash2 className="w-3 h-3 text-slate-400 hover:text-red-600" />
                                 </Button>
