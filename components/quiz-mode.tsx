@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { 
@@ -70,6 +71,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   const [isFinished, setIsFinished] = useState(false)
 
   // --- MODAL & FORM STATE (For Images) ---
+  const modalTrigger = useRef<HTMLElement | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingCardIndex, setEditingCardIndex] = useState<number | null>(null)
   const [editingSetId, setEditingSetId] = useState<string | null>(null)
@@ -80,12 +82,23 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   const modalUpload = useImageUpload(setFormImage)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  const modalOriginal = useRef("")
+  const modalDirty = modalUpload.busy || JSON.stringify([formQuestion, formAnswer, formImage]) !== modalOriginal.current
+  const closeModal = () => {
+    if (!modalDirty || confirm("Discard the unsaved changes to this card?")) {
+      modalUpload.cancel()
+      setIsModalOpen(false)
+    }
+  }
+
   // --- HANDLERS: IMAGE UPLOAD ---
   const handleImageUpload = modalUpload.select
 
   // --- HANDLERS: MODAL OPEN/CLOSE ---
   const openAddModal = (e: React.MouseEvent, setId: string) => {
+    modalTrigger.current = e.currentTarget as HTMLElement
     e.stopPropagation()
+    modalOriginal.current = JSON.stringify(["", "", undefined])
     modalUpload.cancel()
     setEditingSetId(setId)
     setEditingCardIndex(null) // Adding new
@@ -96,7 +109,9 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   }
 
   const openEditModal = (e: React.MouseEvent, setId: string, index: number, card: Flashcard) => {
+    modalTrigger.current = e.currentTarget as HTMLElement
     e.stopPropagation()
+    modalOriginal.current = JSON.stringify([card.question, card.answer, card.image])
     modalUpload.cancel()
     setEditingSetId(setId)
     setEditingCardIndex(index)
@@ -309,16 +324,18 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
       <div className="min-h-screen min-w-0 [overflow-wrap:anywhere] p-4 sm:p-6 relative z-10">
         
         {/* --- MODAL OVERLAY --- */}
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-            <Card className="w-full min-w-0 max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6 bg-white shadow-2xl animate-in zoom-in-95">
-              <h2 className="text-xl font-bold mb-4">{editingCardIndex !== null ? "Edit Card" : "Add New Card"}</h2>
+        <Dialog open={isModalOpen} onOpenChange={(open) => { if (!open) closeModal() }}>
+          <DialogContent className="min-w-0 sm:max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6 bg-white [overflow-wrap:anywhere]"
+            onPointerDownOutside={(event) => { event.preventDefault(); event.detail.originalEvent.preventDefault(); closeModal() }}
+            onCloseAutoFocus={(event) => { event.preventDefault(); modalTrigger.current?.focus() }}>
+            <DialogDescription className="sr-only">Edit the question, optional image, and answer, then save your card.</DialogDescription>
+              <DialogTitle className="text-xl font-bold pr-6">{editingCardIndex !== null ? "Edit Card" : "Add New Card"}</DialogTitle>
               
               <div className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium text-slate-500 mb-1 block">Question</label>
+                  <label htmlFor="quiz-modal-question" className="text-sm font-medium text-slate-500 mb-1 block">Question</label>
                   <Input 
-                    value={formQuestion} 
+                    id="quiz-modal-question" value={formQuestion}
                     onChange={(e) => setFormQuestion(e.target.value)} 
                     placeholder="e.g. What is the powerhouse of the cell?"
                   />
@@ -326,7 +343,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
 
                 {/* IMAGE UPLOADER */}
                 <div>
-                  <label className="text-sm font-medium text-slate-500 mb-1 block">Image (Optional)</label>
+                  <label htmlFor="quiz-modal-image" className="text-sm font-medium text-slate-500 mb-1 block">Image (Optional)</label>
                 <p className="mb-2 text-xs text-slate-600">PNG, JPEG, WebP or GIF; up to 500 KB and 2048 x 2048 pixels.</p>
                   <div className="flex flex-wrap items-center gap-4">
                     <Button 
@@ -339,7 +356,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                     
                     {/* Hidden Input */}
                     <input 
-                      type="file" ref={fileInputRef} className="hidden" 
+                      id="quiz-modal-image" type="file" ref={fileInputRef} className="hidden"
                       accept={IMAGE_ACCEPT} onChange={handleImageUpload}
                     />
 
@@ -347,9 +364,9 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                     {formImage && (
                         <div className="relative w-12 h-12 rounded border overflow-hidden group">
                           <img src={formImage} alt="Preview" className="w-full h-full object-cover" />
-                          <button 
+                          <button type="button" aria-label="Remove image"
                              onClick={() => { modalUpload.cancel(); setFormImage(undefined) }}
-                             className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                             className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 transition-opacity"
                           >
                              <X className="w-4 h-4 text-white" />
                           </button>
@@ -359,9 +376,9 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-slate-500 mb-1 block">Answer</label>
+                  <label htmlFor="quiz-modal-answer" className="text-sm font-medium text-slate-500 mb-1 block">Answer</label>
                   <Input 
-                    value={formAnswer} 
+                    id="quiz-modal-answer" value={formAnswer}
                     onChange={(e) => setFormAnswer(e.target.value)} 
                     placeholder="e.g. Mitochondria"
                   />
@@ -369,12 +386,11 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
               </div>
 
               <div className="flex justify-end gap-2 mt-6">
-                <Button variant="ghost" onClick={() => { modalUpload.cancel(); setIsModalOpen(false) }}>Cancel</Button>
+                <Button variant="ghost" onClick={closeModal}>Cancel</Button>
                 <Button onClick={handleSaveCard} disabled={modalUpload.busy || !formQuestion || !formAnswer}>{modalUpload.busy ? "Checking image..." : "Save Card"}</Button>
               </div>
-            </Card>
-          </div>
-        )}
+            </DialogContent>
+      </Dialog>
 
         <div className="max-w-3xl mx-auto">
           <div className="bg-white/90 backdrop-blur-md p-4 rounded-xl shadow-sm mb-8 border border-white/50">
@@ -454,19 +470,19 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                                }}>
                                <Star className={set.favorite ? "w-5 h-5 fill-amber-400 text-amber-500" : "w-5 h-5 text-slate-400"} />
                              </Button>
-                             <Button variant="ghost" size="icon" onClick={(e) => openAddModal(e, set.id)} title="Add Card">
+                             <Button variant="ghost" size="icon" onClick={(e) => openAddModal(e, set.id)} aria-label={"Add card to " + set.name} title="Add Card">
                                  <Plus className="w-5 h-5 text-gray-400 hover:text-green-600" />
                              </Button>
-                             <Button variant="ghost" size="icon" onClick={(e) => handleEditSet(e, set.id, set.name)} title="Rename">
+                             <Button variant="ghost" size="icon" onClick={(e) => handleEditSet(e, set.id, set.name)} aria-label={"Rename " + set.name} title="Rename">
                                  <Pencil className="w-5 h-5 text-gray-400 hover:text-blue-600" />
                              </Button>
                              <Button variant="ghost" size="icon" onClick={(e) => {
                                  e.stopPropagation();
                                  if(confirm("Delete set?")) removeSet(set.id);
-                             }} title="Delete Set">
+                             }} aria-label={"Delete set " + set.name} title="Delete Set">
                                  <Trash2 className="w-5 h-5 text-gray-400 hover:text-red-600" />
                              </Button>
-                             <Button variant="ghost" size="icon" onClick={(e) => toggleExpand(e, set.id)}>
+                             <Button variant="ghost" size="icon" aria-expanded={isOpen} aria-label={(isOpen ? "Collapse " : "Expand ") + set.name} onClick={(e) => toggleExpand(e, set.id)}>
                                  {isOpen ? <ChevronUp className="w-5 h-5 text-gray-600" /> : <ChevronDown className="w-5 h-5 text-gray-400" />}
                              </Button>
                           </div>
@@ -493,11 +509,11 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                               </div>
                               <div className="flex gap-1 flex-shrink-0">
                                 <Button size="icon" variant="ghost" className="h-6 w-6" 
-                                  onClick={(e) => openEditModal(e, set.id, index, card)}>
+                                  aria-label={"Edit card " + (index + 1) + " in " + set.name} onClick={(e) => openEditModal(e, set.id, index, card)}>
                                   <Pencil className="w-3 h-3 text-slate-400 hover:text-blue-600" />
                                 </Button>
                                 <Button size="icon" variant="ghost" className="h-6 w-6" 
-                                  onClick={() => handleDeleteCard(set.id, index)}>
+                                  aria-label={"Delete card " + (index + 1) + " in " + set.name} onClick={() => handleDeleteCard(set.id, index)}>
                                   <Trash2 className="w-3 h-3 text-slate-400 hover:text-red-600" />
                                 </Button>
                               </div>
@@ -711,7 +727,8 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
 
                     {/* INPUT FORM */}
                     <form onSubmit={handleTypeSubmit} className="space-y-4">
-                        <Input 
+                        <label htmlFor="study-answer" className="sr-only">Your answer</label>
+                        <Input id="study-answer"
                             autoFocus 
                             placeholder="Type answer here..." 
                             value={inputAnswer}
