@@ -400,19 +400,21 @@ export function CreateSet({ onBack, onDirtyChange }: CreateSetProps) {
               {sets.map((set) => {
                 const isOpen = expandedSetId === set.id
                 return (
-                  <Card key={set.id} className={`bg-white shadow-sm transition-all overflow-hidden cursor-pointer ${isOpen ? 'ring-2 ring-blue-400' : 'hover:shadow-md'}`} onClick={() => toggleSet(set.id)}>
-                    <div className="p-4 sm:p-6 flex gap-3 justify-between items-center">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-xl font-bold text-slate-800">{set.name}</h3>
-                        <p className="text-sm text-muted-foreground">{set.cards.length} cards</p>
-                      </div>
-                      <div className="shrink-0 text-slate-400">
+                  <Card key={set.id} className={`bg-white shadow-sm transition-all overflow-hidden ${isOpen ? 'ring-2 ring-blue-400' : 'hover:shadow-md'}`}>
+                    <button type="button" aria-expanded={isOpen} aria-controls={"set-cards-" + encodeURIComponent(set.id)}
+                      aria-label={(isOpen ? "Collapse " : "Expand ") + set.name} onClick={() => toggleSet(set.id)}
+                      className="w-full text-left p-4 sm:p-6 flex gap-3 justify-between items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xl font-bold text-slate-800">{set.name}</span>
+                        <span className="block text-sm text-muted-foreground">{set.cards.length} cards</span>
+                      </span>
+                      <span aria-hidden="true" className="shrink-0 text-slate-400">
                         {isOpen ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-                      </div>
-                    </div>
+                      </span>
+                    </button>
 
                     {isOpen && (
-                      <div className="bg-slate-50 border-t border-slate-100 p-4 animate-in slide-in-from-top-2">
+                      <div id={"set-cards-" + encodeURIComponent(set.id)} className="bg-slate-50 border-t border-slate-100 p-4 animate-in slide-in-from-top-2">
                         
                         {/* --- ADDED: The Add Card Button Header --- */}
                         <div className="flex flex-wrap gap-3 justify-between items-center mb-3">

@@ -117,17 +117,20 @@ export function MemoryGame({ onBack }: MemoryGameProps) {
 
         <div className="grid grid-cols-4 gap-2 sm:gap-4">
           {cards.map((card, index) => (
-            <Card
+            <button
+              type="button"
+              aria-label={`Card ${index + 1} of ${cards.length}: ${card.matched ? "matched " + card.emoji : card.flipped ? "revealed " + card.emoji : "face down"}`}
+              aria-disabled={card.flipped || card.matched || gameComplete}
               key={card.id}
               onClick={() => handleCardClick(index)}
-              className={`aspect-square flex items-center justify-center text-2xl sm:text-4xl cursor-pointer transition-all ${
+              className={`rounded-xl border shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-700 focus-visible:ring-offset-2 aspect-square flex items-center justify-center text-2xl sm:text-4xl cursor-pointer transition-all ${
                 card.flipped || card.matched
                   ? "bg-white shadow-lg"
                   : "bg-gradient-to-br from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
               } ${card.matched ? "opacity-50" : ""}`}
             >
               {card.flipped || card.matched ? card.emoji : "?"}
-            </Card>
+            </button>
           ))}
         </div>
       </div>

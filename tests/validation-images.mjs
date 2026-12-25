@@ -49,7 +49,7 @@ try {
   assert.ok(saved.cards[0].id)
   // Quiz editing uses the same image checks and preserves identity.
   const setCard = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Image checks', exact: true }) })
-  await setCard.getByRole('button', { name: 'Add Card', exact: true }).click()
+  await setCard.getByRole('button', { name: 'Add card to Image checks', exact: true }).click()
   const modal = page.getByRole('dialog')
   const modalInput = modal.locator('input[type=file]')
   const dialog = page.waitForEvent('dialog').then(async alert => { assert.match(alert.message(), /SVG/); await alert.accept() })

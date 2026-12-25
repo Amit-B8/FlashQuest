@@ -34,7 +34,7 @@ try {
       }
     }
     await page.getByRole('button', { name: /Create Set/ }).click()
-    await page.getByRole('heading', { name: long, exact: true }).click()
+    await page.getByRole('button', { name: 'Expand ' + long, exact: true }).click()
     await check('existing set expanded')
     await page.getByPlaceholder('Set Name (e.g., Spanish Vocab, Anatomy)').fill(long)
     await page.getByPlaceholder('Enter question text...').fill(long)
@@ -61,7 +61,7 @@ try {
     await check('shop')
     await page.getByRole('button', { name: 'Play (1 Use)', exact: true }).click()
     await check('memory game')
-    await expect(page.locator('.grid-cols-4 > div')).toHaveCount(16)
+    await expect(page.locator('.grid-cols-4 > button')).toHaveCount(16)
     await context.close()
     console.log(`PASS: ${width}px long text, shop, memory game, and 40px pet controls`)
   }
