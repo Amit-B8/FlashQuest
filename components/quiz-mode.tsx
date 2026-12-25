@@ -9,6 +9,9 @@ import {
   ChevronDown, ChevronUp, RotateCw, Keyboard, AlertCircle, Upload, 
   Mic, MicOff, Star 
 } from "lucide-react"
+import { IMAGE_ACCEPT } from "@/lib/image-validation"
+import { useImageUpload } from "@/hooks/use-image-upload"
+import { cardSchema, validationMessage } from "@/lib/validation"
 import { useSets, FlashcardSet, Flashcard } from "@/hooks/use-sets"
 import { rememberStudy, type RecentStudy } from "@/lib/recent-study"
 import { useStudyProgress } from "@/hooks/use-study-progress"
@@ -22,7 +25,7 @@ type QuizModeProps = {
 
 export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps) {
   // 1. HOOKS
-  const { sets, toggleFavorite, removeSet, renameSet, addCardToSet, updateCard, deleteCard } = useSets()
+  const { sets, error: setsError, toggleFavorite, removeSet, renameSet, addCardToSet, updateCard, deleteCard } = useSets()
   const { coins, addCoins } = useCoins()
   const study = useStudyProgress()
   const resolved = useRef(new Map<number, boolean>())
@@ -74,27 +77,16 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   const [formQuestion, setFormQuestion] = useState("")
   const [formAnswer, setFormAnswer] = useState("")
   const [formImage, setFormImage] = useState<string | undefined>(undefined)
+  const modalUpload = useImageUpload(setFormImage)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // --- HANDLERS: IMAGE UPLOAD ---
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      if (file.size > 500000) { 
-        alert("Image is too large! Please use an image under 500KB.")
-        return
-      }
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setFormImage(reader.result as string)
-      }
-      reader.readAsDataURL(file)
-    }
-  }
+  const handleImageUpload = modalUpload.select
 
   // --- HANDLERS: MODAL OPEN/CLOSE ---
   const openAddModal = (e: React.MouseEvent, setId: string) => {
     e.stopPropagation()
+    modalUpload.cancel()
     setEditingSetId(setId)
     setEditingCardIndex(null) // Adding new
     setFormQuestion("")
@@ -105,6 +97,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
 
   const openEditModal = (e: React.MouseEvent, setId: string, index: number, card: Flashcard) => {
     e.stopPropagation()
+    modalUpload.cancel()
     setEditingSetId(setId)
     setEditingCardIndex(index)
     setFormQuestion(card.question)
@@ -114,31 +107,29 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
   }
 
   const handleSaveCard = () => {
-    if (!formQuestion.trim() || !formAnswer.trim() || !editingSetId) return
-
-    const newCard: Flashcard = {
-      question: formQuestion.trim(),
-      answer: formAnswer.trim(),
-      image: formImage
-    }
-
-    if (editingCardIndex !== null) {
-      updateCard(editingSetId, editingCardIndex, newCard)
-    } else {
-      addCardToSet(editingSetId, newCard)
-    }
-    setIsModalOpen(false)
+    if (!editingSetId || modalUpload.busy) return
+    try {
+      const newCard = cardSchema.parse({ question: formQuestion.trim(), answer: formAnswer.trim(), image: formImage })
+      if (editingCardIndex !== null) updateCard(editingSetId, editingCardIndex, newCard)
+      else addCardToSet(editingSetId, newCard)
+      setIsModalOpen(false)
+    } catch (error) { alert(validationMessage(error)) }
   }
+
 
   // --- MANAGEMENT HANDLERS ---
   const handleEditSet = (e: React.MouseEvent, id: string, currentName: string) => {
     e.stopPropagation()
     const newName = prompt("Enter a new name for this set:", currentName)
-    if (newName && newName.trim().length > 0) renameSet(id, newName.trim())
+    if (newName !== null) {
+      try { renameSet(id, newName.trim()) } catch (error) { alert(validationMessage(error)) }
+    }
   }
 
   const handleDeleteCard = (setId: string, index: number) => {
-    if (confirm("Delete this card permanently?")) deleteCard(setId, index)
+    if (confirm("Delete this card permanently?")) {
+      try { deleteCard(setId, index) } catch (error) { alert(validationMessage(error)) }
+    }
   }
 
   const toggleExpand = (e: React.MouseEvent, id: string) => {
@@ -336,6 +327,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                 {/* IMAGE UPLOADER */}
                 <div>
                   <label className="text-sm font-medium text-slate-500 mb-1 block">Image (Optional)</label>
+                <p className="mb-2 text-xs text-slate-600">PNG, JPEG, WebP or GIF; up to 500 KB and 2048 x 2048 pixels.</p>
                   <div className="flex flex-wrap items-center gap-4">
                     <Button 
                       type="button" variant="outline" size="sm" 
@@ -348,7 +340,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                     {/* Hidden Input */}
                     <input 
                       type="file" ref={fileInputRef} className="hidden" 
-                      accept="image/*" onChange={handleImageUpload} 
+                      accept={IMAGE_ACCEPT} onChange={handleImageUpload}
                     />
 
                     {/* Preview */}
@@ -356,7 +348,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
                         <div className="relative w-12 h-12 rounded border overflow-hidden group">
                           <img src={formImage} alt="Preview" className="w-full h-full object-cover" />
                           <button 
-                             onClick={() => setFormImage(undefined)}
+                             onClick={() => { modalUpload.cancel(); setFormImage(undefined) }}
                              className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                           >
                              <X className="w-4 h-4 text-white" />
@@ -377,8 +369,8 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
               </div>
 
               <div className="flex justify-end gap-2 mt-6">
-                <Button variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-                <Button onClick={handleSaveCard} disabled={!formQuestion || !formAnswer}>Save Card</Button>
+                <Button variant="ghost" onClick={() => { modalUpload.cancel(); setIsModalOpen(false) }}>Cancel</Button>
+                <Button onClick={handleSaveCard} disabled={modalUpload.busy || !formQuestion || !formAnswer}>{modalUpload.busy ? "Checking image..." : "Save Card"}</Button>
               </div>
             </Card>
           </div>
@@ -406,6 +398,7 @@ export function QuizMode({ onBack, studyRequest, onStudyStarted }: QuizModeProps
             </div>
           )}
 
+          {setsError && <p role="alert" className="mb-4 rounded bg-white p-3 text-red-700">{setsError}</p>}
           {favoriteError && <p role="alert" className="mb-4 rounded-lg bg-white p-3 text-red-700">{favoriteError}</p>}
           <div className="grid gap-4">
             {sets.length === 0 ? (

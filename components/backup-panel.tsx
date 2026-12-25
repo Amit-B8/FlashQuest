@@ -1,9 +1,10 @@
 ﻿"use client"
 
+import { MAX_BACKUP_BYTES } from "@/lib/image-validation"
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { createBackup, downloadBackup, parseBackup, restoreBackup, type Backup } from "@/lib/backup"
+import { createBackup, downloadBackup, parseBackup, restoreBackup, checkBackupImages, type Backup } from "@/lib/backup"
 
 export function BackupPanel() {
   const input = useRef<HTMLInputElement>(null)
@@ -16,8 +17,10 @@ export function BackupPanel() {
     setMessage("")
     setBusy(true)
     try {
-      if (file.size > 12 * 1024 * 1024) throw new Error("Choose a backup smaller than 12 MB.")
-      setPending(parseBackup(await file.text()))
+      if (file.size > MAX_BACKUP_BYTES) throw new Error("Choose a backup smaller than 8 MB.")
+      const backup = parseBackup(await file.text())
+      await checkBackupImages(backup)
+      setPending(backup)
     } catch (error) {
       setMessage(error instanceof Error && !("issues" in error) ? error.message : "This file is not a valid FlashQuest backup. Nothing was changed.")
     } finally { setBusy(false); if (input.current) input.current.value = "" }

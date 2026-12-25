@@ -10,17 +10,12 @@ import { useBackground } from "@/hooks/use-background"
 import { usePets } from "@/hooks/use-pets" // 1. Import usePets
 
 // IMPORT DATA
-import { AVATARS, BACKGROUNDS, PETS } from "@/lib/data" // 2. Import PETS data
+import { AVATARS, BACKGROUNDS, PETS, GAMES } from "@/lib/data" // 2. Import PETS data
 
 type ShopProps = {
   onBack: () => void
   onPlayGame: (game: string) => void
 }
-
-const GAMES = [
-  { id: "memory-game", name: "Memory Match", description: "Classic card game", cost: 10, icon: "🎴" },
-  { id: "wanted-game", name: "Wanted!", description: "Find the hidden emoji in 15s!", cost: 15, icon: "🔍" },
-]
 
 export function Shop({ onBack, onPlayGame }: ShopProps) {
   const { coins, removeCoins } = useCoins()

@@ -1,5 +1,3 @@
-"use client"
-
 // --- TYPES ---
 
 export type AvatarItem = {
@@ -97,3 +95,8 @@ export const PETS: PetItem[] = [
     interactAnim: "animate-bounce" 
   },
 ]
+export const GAMES = [
+  { id: "memory-game", name: "Memory Match", description: "Classic card game", cost: 10, icon: "🎴" },
+  { id: "wanted-game", name: "Wanted!", description: "Find the hidden emoji in 15s!", cost: 15, icon: "🔍" },
+]
+
